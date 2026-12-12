@@ -71,7 +71,7 @@ SCENARIO_EVENTS = [
         "type": "supply",
         "start": "2025-03-01",
         "end": "2025-05-31",
-        "description": "Simulated supplier delay: lead time of supplier SUP001 doubles, causing Electronics stock-outs.",
+        "description": "Simulated supplier delay: lead time of supplier SUP001 doubles. Its on-hand stock is drawn down by roughly half with minor back-orders from May 2025 (the concurrent Europe demand drop limits stock-outs).",
     },
 ]
 

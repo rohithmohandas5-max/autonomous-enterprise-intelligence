@@ -415,6 +415,6 @@ class Anomaly(Base):
     score: Mapped[float] = mapped_column(Float)
     direction: Mapped[str] = mapped_column(String(6))  # spike | drop
     severity: Mapped[str] = mapped_column(String(10))
-    method: Mapped[str] = mapped_column(String(80))
+    method: Mapped[str] = mapped_column(Text)
     evidence: Mapped[dict | None] = mapped_column(JSONB)
     possible_explanations: Mapped[list | None] = mapped_column(JSONB)
