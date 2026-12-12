@@ -1,0 +1,76 @@
+// =====================================================================================
+// DAX measures for the AEIP star schema (analytics.*), mirroring backend/app/analytics/kpi_engine.py.
+// Table names assume the Power Query queries in power_query/ (FactSales, FactOrders, ...).
+// Business data is SYNTHETIC. Create these in a "_Measures" table.
+// =====================================================================================
+
+// ---------- Financial (revenue orders only: FactSales[is_revenue_order] = TRUE) ----------
+Gross Sales = CALCULATE ( SUM ( FactSales[gross_sales] ), FactSales[is_revenue_order] = TRUE () )
+Discounts = CALCULATE ( SUM ( FactSales[discount_amount] ), FactSales[is_revenue_order] = TRUE () )
+Net Sales = CALCULATE ( SUM ( FactSales[net_sales] ), FactSales[is_revenue_order] = TRUE () )
+Refunds = CALCULATE ( SUM ( FactSales[refund_amount] ), FactSales[is_revenue_order] = TRUE () )
+Net Revenue = [Net Sales] - [Refunds]
+COGS = CALCULATE ( SUM ( FactSales[cogs] ), FactSales[is_revenue_order] = TRUE () )
+Gross Profit = [Net Sales] - [COGS]
+Gross Margin % = DIVIDE ( [Gross Profit], [Net Sales] )
+Orders = CALCULATE ( DISTINCTCOUNT ( FactSales[order_id] ), FactSales[is_revenue_order] = TRUE () )
+Average Order Value = DIVIDE ( [Net Sales], [Orders] )
+Units Sold = CALCULATE ( SUM ( FactSales[quantity] ), FactSales[is_revenue_order] = TRUE () )
+Returned Units = CALCULATE ( SUM ( FactSales[returned_quantity] ), FactSales[is_revenue_order] = TRUE () )
+Return Rate (Units) % = DIVIDE ( [Returned Units], [Units Sold] )
+
+// ---------- Time intelligence (requires DimDate marked as date table on full_date) ----------
+Net Sales PY = CALCULATE ( [Net Sales], SAMEPERIODLASTYEAR ( DimDate[full_date] ) )
+Net Sales YoY % = DIVIDE ( [Net Sales] - [Net Sales PY], [Net Sales PY] )
+Net Sales Previous Period =
+VAR _days = COUNTROWS ( DimDate )
+VAR _start = MIN ( DimDate[full_date] )
+RETURN CALCULATE ( [Net Sales], DATESINPERIOD ( DimDate[full_date], _start - 1, -_days, DAY ) )
+Net Sales Growth % = DIVIDE ( [Net Sales] - [Net Sales Previous Period], [Net Sales Previous Period] )
+Net Sales YTD = TOTALYTD ( [Net Sales], DimDate[full_date] )
+Net Sales Rolling 28d = CALCULATE ( [Net Sales], DATESINPERIOD ( DimDate[full_date], MAX ( DimDate[full_date] ), -28, DAY ) )
+
+// ---------- Customers ----------
+Active Customers = CALCULATE ( DISTINCTCOUNT ( FactSales[customer_id] ), FactSales[is_revenue_order] = TRUE () )
+New Customers (Acquired) =
+CALCULATE (
+    COUNTROWS ( DimCustomer ),
+    DimCustomer[is_legacy] = FALSE (),
+    USERELATIONSHIP ( DimCustomer[signup_date], DimDate[full_date] )
+)
+First-time Buyers = CALCULATE ( DISTINCTCOUNT ( FactOrders[customer_id] ), FactOrders[customer_order_number] = 1, FactOrders[is_revenue_order] = TRUE () )
+Returning Customers = [Active Customers] - [First-time Buyers]
+Repeat Purchase Rate % = DIVIDE ( [Returning Customers], [Active Customers] )
+Revenue per Customer = DIVIDE ( [Net Sales], [Active Customers] )
+Customers Churned (Lifecycle) = CALCULATE ( COUNTROWS ( DimCustomer ), DimCustomer[lifecycle_status] = "churned" )
+
+// ---------- Operations ----------
+Cancellation Rate % =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( FactOrders ), FactOrders[status] = "cancelled" ),
+    COUNTROWS ( FactOrders )
+)
+On-time Delivery Rate % = AVERAGEX ( FILTER ( FactOrders, NOT ISBLANK ( FactOrders[is_on_time] ) ), IF ( FactOrders[is_on_time], 1, 0 ) )
+Avg Days to Deliver = AVERAGE ( FactOrders[days_to_deliver] )
+Stock-out Rate % = AVERAGEX ( FactInventory, IF ( FactInventory[is_stockout], 1, 0 ) )
+Avg Inventory Value = AVERAGE ( FactInventory[closing_inventory_value] )
+Inventory Turnover (Annualised) =
+VAR _days = DATEDIFF ( MIN ( DimDate[full_date] ), MAX ( DimDate[full_date] ), DAY ) + 1
+RETURN DIVIDE ( [COGS], [Avg Inventory Value] ) * DIVIDE ( 365, _days )
+
+// ---------- Marketing ----------
+Marketing Spend = SUM ( FactMarketingSpend[spend_usd] )
+Paid New Customers =
+CALCULATE (
+    [New Customers (Acquired)],
+    DimCustomer[acquisition_channel] IN { "Paid Search", "Paid Social", "Email", "Display", "Affiliate" }
+)
+Customer Acquisition Cost = DIVIDE ( [Marketing Spend], [Paid New Customers] )
+Marketing Efficiency Ratio = DIVIDE ( [Net Sales], [Marketing Spend] )
+
+// ---------- Predictions (ml.*) — label visuals as model output ----------
+Forecast Net Sales = CALCULATE ( SUM ( Forecast[predicted] ), Forecast[point_type] = "forecast" )
+Forecast Lower 80 = CALCULATE ( SUM ( Forecast[lower_80] ), Forecast[point_type] = "forecast" )
+Forecast Upper 80 = CALCULATE ( SUM ( Forecast[upper_80] ), Forecast[point_type] = "forecast" )
+High Churn Risk Customers = CALCULATE ( COUNTROWS ( ChurnScores ), ChurnScores[risk_tier] = "high" )
+Revenue at Churn Risk = SUMX ( ChurnScores, ChurnScores[churn_probability] * ChurnScores[revenue_365d] )

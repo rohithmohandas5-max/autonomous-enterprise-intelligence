@@ -10,7 +10,7 @@ Leakage prevention
       deliveries completed <= T. Signup attributes are static.
     * Splits are out-of-time: training cutoffs precede validation cutoffs, which precede the
       test cutoff; label windows never overlap the next split's feature window ordering.
-    * ``tests/test_churn.py`` checks that features are unchanged when post-cutoff data change.
+    * ``backend/tests/test_churn_leakage.py`` checks that features are unchanged when post-cutoff data change.
 
 Models: logistic regression (scaled, one-hot) and histogram gradient boosting, compared with a
 rule baseline (recency only). Selection by validation ROC-AUC; the decision threshold maximises
