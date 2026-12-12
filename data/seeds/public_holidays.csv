@@ -1,0 +1,1124 @@
+holiday_date,country_code,local_name,holiday_name,is_global,holiday_types
+2023-01-02,US,New Year's Day,New Year's Day,True,"Public,Bank"
+2023-01-16,US,"Martin Luther King, Jr. Day","Martin Luther King, Jr. Day",True,"Public,Bank"
+2023-02-12,US,Lincoln's Birthday,Lincoln's Birthday,False,Observance
+2023-02-20,US,Washington's Birthday,Presidents Day,True,"Public,Bank"
+2023-04-07,US,Good Friday,Good Friday,False,Public
+2023-04-07,US,Good Friday,Good Friday,False,Optional
+2023-05-08,US,Truman Day,Truman Day,False,"School,Authorities"
+2023-05-29,US,Memorial Day,Memorial Day,True,"Public,Bank"
+2023-06-19,US,Juneteenth National Independence Day,Juneteenth National Independence Day,True,"Public,Bank"
+2023-07-04,US,Independence Day,Independence Day,True,"Public,Bank"
+2023-09-04,US,Labor Day,Labour Day,True,"Public,Bank"
+2023-10-09,US,Columbus Day,Columbus Day,False,Public
+2023-10-09,US,Columbus Day,Columbus Day,True,Bank
+2023-10-09,US,Indigenous Peoples' Day,Indigenous Peoples' Day,False,Public
+2023-11-10,US,Veterans Day,Veterans Day,True,"Public,Bank"
+2023-11-23,US,Thanksgiving Day,Thanksgiving Day,True,"Public,Bank"
+2023-12-25,US,Christmas Day,Christmas Day,True,"Public,Bank"
+2023-01-01,CA,New Year's Day,New Year's Day,True,Public
+2023-02-20,CA,Louis Riel Day,Louis Riel Day,False,Public
+2023-02-20,CA,Islander Day,Islander Day,False,Public
+2023-02-20,CA,Heritage Day,Heritage Day,False,Public
+2023-02-20,CA,Family Day,Family Day,False,Public
+2023-03-17,CA,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2023-04-07,CA,Good Friday,Good Friday,True,Public
+2023-04-10,CA,Easter Monday,Easter Monday,False,Public
+2023-04-23,CA,Saint George's Day,Saint George's Day,False,Public
+2023-05-22,CA,National Patriots' Day,National Patriots' Day,False,Public
+2023-05-22,CA,Victoria Day,Victoria Day,True,Public
+2023-06-21,CA,National Aboriginal Day,National Aboriginal Day,False,Public
+2023-06-24,CA,Discovery Day,Discovery Day,False,Public
+2023-06-24,CA,Fête nationale du Québec,National Holiday,False,Public
+2023-07-01,CA,Canada Day,Canada Day,True,Public
+2023-07-12,CA,Orangemen's Day,Orangemen's Day,False,Public
+2023-08-07,CA,Civic Holiday,Civic Holiday,False,Public
+2023-08-07,CA,British Columbia Day,British Columbia Day,False,Public
+2023-08-07,CA,Heritage Day,Heritage Day,False,Public
+2023-08-07,CA,New Brunswick Day,New Brunswick Day,False,Public
+2023-08-07,CA,Natal Day,Natal Day,False,Public
+2023-08-07,CA,Saskatchewan Day,Saskatchewan Day,False,Public
+2023-08-21,CA,Gold Cup Parade Day,Gold Cup Parade Day,False,Public
+2023-08-21,CA,Discovery Day,Discovery Day,False,Public
+2023-09-04,CA,Labour Day,Labour Day,True,Public
+2023-09-30,CA,National Day for Truth and Reconciliation,National Day for Truth and Reconciliation,True,Public
+2023-10-09,CA,Thanksgiving,Thanksgiving,True,Public
+2023-11-11,CA,Armistice Day,Armistice Day,False,Public
+2023-11-11,CA,Remembrance Day,Remembrance Day,False,Public
+2023-12-25,CA,Christmas Day,Christmas Day,True,Public
+2023-12-26,CA,Boxing Day,St. Stephen's Day,False,Public
+2023-01-02,GB,New Year's Day,New Year's Day,False,Public
+2023-01-03,GB,2 January,2 January,False,Public
+2023-03-17,GB,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2023-04-07,GB,Good Friday,Good Friday,True,Public
+2023-04-10,GB,Easter Monday,Easter Monday,False,Public
+2023-05-01,GB,Early May Bank Holiday,Early May Bank Holiday,True,Public
+2023-05-08,GB,Coronation Bank Holiday,Coronation Bank Holiday,True,Public
+2023-05-29,GB,Spring Bank Holiday,Spring Bank Holiday,True,Public
+2023-07-12,GB,Battle of the Boyne,Battle of the Boyne,False,Public
+2023-08-07,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2023-08-28,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2023-11-30,GB,Saint Andrew's Day,Saint Andrew's Day,False,Public
+2023-12-25,GB,Christmas Day,Christmas Day,True,Public
+2023-12-26,GB,Boxing Day,St. Stephen's Day,True,Public
+2023-01-01,DE,Neujahr,New Year's Day,True,Public
+2023-01-06,DE,Heilige Drei Könige,Epiphany,False,Public
+2023-03-08,DE,Internationaler Frauentag,International Women's Day,False,Public
+2023-04-07,DE,Karfreitag,Good Friday,True,Public
+2023-04-09,DE,Ostersonntag,Easter Sunday,False,Public
+2023-04-10,DE,Ostermontag,Easter Monday,True,Public
+2023-05-01,DE,Tag der Arbeit,Labour Day,True,Public
+2023-05-18,DE,Christi Himmelfahrt,Ascension Day,True,Public
+2023-05-28,DE,Pfingstsonntag,Pentecost,False,Public
+2023-05-29,DE,Pfingstmontag,Whit Monday,True,Public
+2023-06-08,DE,Fronleichnam,Corpus Christi,False,Public
+2023-08-15,DE,Mariä Himmelfahrt,Assumption Day,False,Public
+2023-09-20,DE,Weltkindertag,World Children's Day,False,Public
+2023-10-03,DE,Tag der Deutschen Einheit,German Unity Day,True,Public
+2023-10-31,DE,Reformationstag,Reformation Day,False,Public
+2023-11-01,DE,Allerheiligen,All Saints' Day,False,Public
+2023-11-22,DE,Buß- und Bettag,Repentance and Prayer Day,False,Public
+2023-12-25,DE,Erster Weihnachtstag,Christmas Day,True,Public
+2023-12-26,DE,Zweiter Weihnachtstag,St. Stephen's Day,True,Public
+2023-01-01,FR,Jour de l'an,New Year's Day,True,Public
+2023-04-10,FR,Lundi de Pâques,Easter Monday,True,Public
+2023-05-01,FR,Fête du Travail,Labour Day,True,Public
+2023-05-08,FR,Victoire 1945,Victory in Europe Day,True,Public
+2023-05-18,FR,Ascension,Ascension Day,True,Public
+2023-05-29,FR,Lundi de Pentecôte,Whit Monday,True,Public
+2023-07-14,FR,Fête nationale,Bastille Day,True,Public
+2023-08-15,FR,Assomption,Assumption Day,True,Public
+2023-11-01,FR,Toussaint,All Saints' Day,True,Public
+2023-11-11,FR,Armistice 1918,Armistice Day,True,Public
+2023-12-25,FR,Noël,Christmas Day,True,Public
+2023-01-01,ES,Año Nuevo,New Year's Day,True,Public
+2023-01-02,ES,Lunes siguiente a Año Nuevo,New Year's Day,False,Public
+2023-01-06,ES,Día de Reyes / Epifanía del Señor,Epiphany,True,Public
+2023-02-21,ES,Martes de Carnaval,Carnival Tuesday,False,Public
+2023-02-28,ES,Día de Andalucía,Day of Andalucía,False,Public
+2023-03-01,ES,Dia de les Illes Balears,Day of the Balearic Islands,False,Public
+2023-03-20,ES,San José,Saint Joseph's Day,False,Public
+2023-04-06,ES,Jueves Santo,Maundy Thursday,False,Public
+2023-04-07,ES,Viernes Santo,Good Friday,True,Public
+2023-04-10,ES,Lunes de Pascua,Easter Monday,False,Public
+2023-04-24,ES,San Jorge (Día de Aragón),Day of Aragón,False,Public
+2023-05-01,ES,Fiesta del trabajo,Labour Day,True,Public
+2023-05-02,ES,Fiesta de la Comunidad de Madrid,Day of Madrid,False,Public
+2023-05-17,ES,Día das Letras Galegas,Galician Literature Day,False,Public
+2023-05-30,ES,Día de Canarias,Day of the Canary Islands,False,Public
+2023-05-31,ES,Día de la Región Castilla-La Mancha,Day of Castilla-La Mancha,False,Public
+2023-06-08,ES,Corpus Christi,Corpus Christi,False,Public
+2023-06-09,ES,Día de La Rioja,Day of La Rioja,False,Public
+2023-06-09,ES,Día de la Región de Murcia,Day of Murcia,False,Public
+2023-06-24,ES,Sant Joan,St. John's Day,False,Public
+2023-07-25,ES,Santiago Apóstol,Santiago Apóstol,False,Public
+2023-07-28,ES,Día de las Instituciones de Cantabria,Day of the Cantabrian Institutions,False,Public
+2023-08-15,ES,Asunción,Assumption,True,Public
+2023-09-08,ES,Día de Asturias,Day of Asturias,False,Public
+2023-09-08,ES,Día de Extremadura,Day of Extremadura,False,Public
+2023-09-11,ES,Diada Nacional de Catalunya,National Day of Catalonia,False,Public
+2023-09-15,ES,Festividad de la Bien Aparecida,Feast of Our Lady of Bien Aparecida,False,Public
+2023-10-09,ES,Dia de la Comunitat Valenciana,Day of the Valencian Community,False,Public
+2023-10-12,ES,Fiesta Nacional de España,National Day of Spain,True,Public
+2023-11-01,ES,Día de todos los Santos,All Saints Day,True,Public
+2023-12-06,ES,Día de la Constitución,Constitution Day,True,Public
+2023-12-08,ES,Inmaculada Concepción,Immaculate Conception,True,Public
+2023-12-25,ES,Navidad,Christmas Day,True,Public
+2023-12-26,ES,Feast of Saint Stephen,St. Stephen's Day,False,Public
+2023-01-01,IT,Capodanno,New Year's Day,True,Public
+2023-01-06,IT,Epifania,Epiphany,True,Public
+2023-04-09,IT,Pasqua,Easter Sunday,True,Public
+2023-04-10,IT,Lunedì dell'Angelo,Easter Monday,True,Public
+2023-04-25,IT,Festa della Liberazione,Liberation Day,True,Public
+2023-05-01,IT,Festa del Lavoro,International Workers Day,True,Public
+2023-05-29,IT,Lunedì di Pentecoste,Whit Monday,False,Public
+2023-06-02,IT,Festa della Repubblica,Republic Day,True,Public
+2023-08-15,IT,Ferragosto o Assunzione,Assumption Day,True,Public
+2023-11-01,IT,Tutti i Santi,All Saints Day,True,Public
+2023-12-08,IT,Immacolata Concezione,Immaculate Conception,True,Public
+2023-12-25,IT,Natale,Christmas Day,True,Public
+2023-12-26,IT,Santo Stefano,St. Stephen's Day,True,Public
+2023-01-01,NL,Nieuwjaarsdag,New Year's Day,True,Public
+2023-04-07,NL,Goede Vrijdag,Good Friday,True,"School,Authorities,Observance"
+2023-04-09,NL,Eerste Paasdag,Easter Sunday,True,Public
+2023-04-10,NL,Tweede Paasdag,Easter Monday,True,Public
+2023-04-27,NL,Koningsdag,King's Day,True,Public
+2023-05-05,NL,Bevrijdingsdag,Liberation Day,True,"School,Authorities"
+2023-05-18,NL,Hemelvaartsdag,Ascension Day,True,Public
+2023-05-28,NL,Eerste Pinksterdag,Pentecost,True,Public
+2023-05-29,NL,Tweede Pinksterdag,Whit Monday,True,Public
+2023-12-25,NL,Eerste Kerstdag,Christmas Day,True,Public
+2023-12-26,NL,Tweede Kerstdag,St. Stephen's Day,True,Public
+2023-01-01,SE,Nyårsdagen,New Year's Day,True,Public
+2023-01-06,SE,Trettondedag jul,Epiphany,True,Public
+2023-04-07,SE,Långfredagen,Good Friday,True,Public
+2023-04-09,SE,Påskdagen,Easter Sunday,True,Public
+2023-04-10,SE,Annandag påsk,Easter Monday,True,Public
+2023-05-01,SE,Första maj,International Workers' Day,True,Public
+2023-05-18,SE,Kristi himmelsfärdsdag,Ascension Day,True,Public
+2023-05-28,SE,Pingstdagen,Pentecost,True,Public
+2023-06-06,SE,Sveriges nationaldag,National Day of Sweden,True,Public
+2023-06-23,SE,Midsommarafton,Midsummer Eve,True,Public
+2023-06-24,SE,Midsommardagen,Midsummer Day,True,Public
+2023-11-04,SE,Alla helgons dag,All Saints' Day,True,Public
+2023-12-24,SE,Julafton,Christmas Eve,True,Public
+2023-12-25,SE,Juldagen,Christmas Day,True,Public
+2023-12-26,SE,Annandag jul,St. Stephen's Day,True,Public
+2023-12-31,SE,Nyårsafton,New Year's Eve,True,Public
+2023-01-02,JP,元日,New Year's Day,True,Public
+2023-01-09,JP,成人の日,Coming of Age Day,True,Public
+2023-02-11,JP,建国記念の日,Foundation Day,True,Public
+2023-02-23,JP,天皇誕生日,The Emperor's Birthday,True,Public
+2023-03-21,JP,春分の日,Vernal Equinox Day,True,Public
+2023-04-29,JP,昭和の日,Shōwa Day,True,Public
+2023-05-03,JP,憲法記念日,Constitution Memorial Day,True,Public
+2023-05-04,JP,みどりの日,Greenery Day,True,Public
+2023-05-05,JP,こどもの日,Children's Day,True,Public
+2023-07-17,JP,海の日,Marine Day,True,Public
+2023-08-11,JP,山の日,Mountain Day,True,Public
+2023-09-18,JP,敬老の日,Respect for the Aged Day,True,Public
+2023-09-23,JP,秋分の日,Autumnal Equinox Day,True,Public
+2023-10-09,JP,スポーツの日,Sports Day,True,Public
+2023-11-03,JP,文化の日,Culture Day,True,Public
+2023-11-23,JP,勤労感謝の日,Labour Thanksgiving Day,True,Public
+2023-01-02,AU,New Year's Day,New Year's Day,True,Public
+2023-01-26,AU,Australia Day,Australia Day,True,Public
+2023-03-06,AU,Labour Day,Labour Day,False,Public
+2023-03-13,AU,Canberra Day,Canberra Day,False,Public
+2023-03-13,AU,Adelaide Cup Day,Adelaide Cup Day,False,Public
+2023-03-13,AU,Eight Hours Day,Eight Hours Day,False,Public
+2023-03-13,AU,Labour Day,Labour Day,False,Public
+2023-04-07,AU,Good Friday,Good Friday,True,Public
+2023-04-08,AU,Easter Eve,Holy Saturday,False,Public
+2023-04-09,AU,Easter Sunday,Easter Sunday,False,Public
+2023-04-10,AU,Easter Monday,Easter Monday,True,Public
+2023-04-25,AU,Anzac Day,Anzac Day,True,Public
+2023-05-01,AU,May Day,May Day,False,Public
+2023-05-01,AU,Labour Day,Labour Day,False,Public
+2023-05-29,AU,Reconciliation Day,Reconciliation Day,False,Public
+2023-06-05,AU,Western Australia Day,Western Australia Day,False,Public
+2023-06-12,AU,King's Birthday,King's Birthday,False,Public
+2023-08-07,AU,Picnic Day,Picnic Day,False,Public
+2023-09-25,AU,King's Birthday,King's Birthday,False,Public
+2023-09-29,AU,Friday before AFL Grand Final,Friday before AFL Grand Final,False,Public
+2023-10-02,AU,Labour Day,Labour Day,False,Public
+2023-10-02,AU,King's Birthday,King's Birthday,False,Public
+2023-11-07,AU,Melbourne Cup,Melbourne Cup,False,Public
+2023-12-25,AU,Christmas Day,Christmas Day,True,Public
+2023-12-26,AU,Boxing Day,St. Stephen's Day,True,Public
+2023-01-02,SG,New Year's Day,New Year's Day,True,Public
+2023-01-23,SG,Chinese New Year,Chinese New Year,True,Public
+2023-01-23,SG,Chinese New Year,Chinese New Year,True,Public
+2023-04-07,SG,Good Friday,Good Friday,True,Public
+2023-04-22,SG,Hari Raya Puasa,Hari Raya Puasa,True,Public
+2023-05-01,SG,Labour Day,Labour Day,True,Public
+2023-06-02,SG,Vesak Day,Vesak Day,True,Public
+2023-06-29,SG,Hari Raya Haji,Hari Raya Haji,True,Public
+2023-08-09,SG,National Day,National Day,True,Public
+2023-09-01,SG,Polling Day,Polling Day,True,Public
+2023-11-13,SG,Deepavali,Deepavali,True,Public
+2023-12-25,SG,Christmas Day,Christmas Day,True,Public
+2023-01-01,KR,새해,New Year's Day,True,Public
+2023-01-21,KR,설날,Lunar New Year,True,Public
+2023-01-24,KR,설날,Lunar New Year,True,Public
+2023-01-23,KR,설날,Lunar New Year,True,Public
+2023-03-01,KR,3·1절,Independence Movement Day,True,Public
+2023-05-05,KR,어린이날,Children's Day,True,Public
+2023-05-29,KR,부처님 오신 날,Buddha's Birthday,True,Public
+2023-06-06,KR,현충일,Memorial Day,True,Public
+2023-07-17,KR,제헌절,Constitution Day,True,Observance
+2023-08-15,KR,광복절,Liberation Day,True,Public
+2023-09-28,KR,추석,Chuseok,True,Public
+2023-09-29,KR,추석,Chuseok,True,Public
+2023-09-30,KR,추석,Chuseok,True,Public
+2023-10-02,KR,임시공휴일,Temporary Public Holiday,True,Public
+2023-10-03,KR,개천절,National Foundation Day,True,Public
+2023-10-09,KR,한글날,Hangul Day,True,Public
+2023-12-25,KR,크리스마스,Christmas Day,True,Public
+2023-01-01,BR,Confraternização Universal,New Year's Day,True,Public
+2023-02-20,BR,Carnaval,Carnival,True,"Bank,Optional"
+2023-02-21,BR,Carnaval,Carnival,True,"Bank,Optional"
+2023-04-07,BR,Sexta-feira Santa,Good Friday,True,Public
+2023-04-09,BR,Domingo de Páscoa,Easter Sunday,True,Public
+2023-04-21,BR,Dia de Tiradentes,Tiradentes,True,Public
+2023-05-01,BR,Dia do Trabalhador,Labour Day,True,Public
+2023-06-08,BR,Corpus Christi,Corpus Christi,True,Public
+2023-07-09,BR,Revolução Constitucionalista de 1932,Constitutionalist Revolution of 1932,False,Public
+2023-09-07,BR,Dia da Independência,Independence Day,True,Public
+2023-10-12,BR,Nossa Senhora Aparecida,Our Lady of Aparecida,True,Public
+2023-11-02,BR,Dia de Finados,All Souls' Day,True,Public
+2023-11-15,BR,Proclamação da República,Republic Proclamation Day,True,Public
+2023-12-25,BR,Natal,Christmas Day,True,Public
+2023-01-02,MX,Año Nuevo,New Year's Day,True,Public
+2023-02-06,MX,Día de la Constitución,Constitution Day,True,Public
+2023-03-20,MX,Natalicio de Benito Juárez,Benito Juárez's birthday,True,Public
+2023-04-06,MX,Jueves Santo,Maundy Thursday,True,"Bank,School,Authorities"
+2023-04-07,MX,Viernes Santo,Good Friday,True,"Bank,School,Authorities"
+2023-05-01,MX,Día del Trabajo,Labour Day,True,Public
+2023-09-16,MX,Día de la Independencia,Independence Day,True,Public
+2023-11-20,MX,Día de la Revolución,Revolution Day,True,Public
+2023-12-25,MX,Navidad,Christmas Day,True,Public
+2023-01-02,CL,Año Nuevo,New Year's Day,True,Public
+2023-04-07,CL,Viernes Santo,Good Friday,True,Public
+2023-04-08,CL,Sábado Santo,Holy Saturday,True,Public
+2023-05-01,CL,Día Nacional del Trabajo,Labour Day,True,Public
+2023-05-07,CL,Día de elecciones,Election day,True,Public
+2023-05-21,CL,Día de las Glorias Navales,Navy Day,True,Public
+2023-06-07,CL,Asalto y Toma del Morro de Arica,Battle of Arica,False,Public
+2023-06-21,CL,Día Nacional de los Pueblos Indígenas,National Day of Indigenous Peoples,True,Public
+2023-06-26,CL,San Pedro y San Pablo,Saint Peter and Saint Paul,True,Public
+2023-07-16,CL,Día de la Virgen del Carmen,Our Lady of Mount Carmel,True,Public
+2023-08-15,CL,Asunción de la Virgen,Assumption of Mary,True,Public
+2023-08-20,CL,Nacimiento del Prócer de la Independencia,Birth of Bernardo O'Higgins,False,Public
+2023-09-18,CL,Independencia Nacional,National holiday,True,Public
+2023-09-19,CL,Día de las Glorias del Ejército,Army Day,True,Public
+2023-10-09,CL,Encuentro de Dos Mundos,Columbus Day,True,Public
+2023-10-27,CL,Día Nacional de las Iglesias Evangélicas y Protestantes,Reformation Day,True,Public
+2023-11-01,CL,Día de Todos los Santos,All Saints Day,True,Public
+2023-12-08,CL,Inmaculada Concepción,Immaculate Conception,True,Public
+2023-12-17,CL,Plebiscito nacional,National plebiscite,True,Public
+2023-12-25,CL,Navidad / Natividad del Señor,Christmas Day,True,Public
+2024-01-01,US,New Year's Day,New Year's Day,True,"Public,Bank"
+2024-01-15,US,"Martin Luther King, Jr. Day","Martin Luther King, Jr. Day",True,"Public,Bank"
+2024-02-12,US,Lincoln's Birthday,Lincoln's Birthday,False,Observance
+2024-02-19,US,Washington's Birthday,Presidents Day,True,"Public,Bank"
+2024-03-29,US,Good Friday,Good Friday,False,Public
+2024-03-29,US,Good Friday,Good Friday,False,Optional
+2024-05-08,US,Truman Day,Truman Day,False,"School,Authorities"
+2024-05-27,US,Memorial Day,Memorial Day,True,"Public,Bank"
+2024-06-19,US,Juneteenth National Independence Day,Juneteenth National Independence Day,True,"Public,Bank"
+2024-07-04,US,Independence Day,Independence Day,True,"Public,Bank"
+2024-09-02,US,Labor Day,Labour Day,True,"Public,Bank"
+2024-10-14,US,Columbus Day,Columbus Day,False,Public
+2024-10-14,US,Columbus Day,Columbus Day,True,Bank
+2024-10-14,US,Indigenous Peoples' Day,Indigenous Peoples' Day,False,Public
+2024-11-11,US,Veterans Day,Veterans Day,True,"Public,Bank"
+2024-11-28,US,Thanksgiving Day,Thanksgiving Day,True,"Public,Bank"
+2024-12-25,US,Christmas Day,Christmas Day,True,"Public,Bank"
+2024-01-01,CA,New Year's Day,New Year's Day,True,Public
+2024-02-19,CA,Louis Riel Day,Louis Riel Day,False,Public
+2024-02-19,CA,Islander Day,Islander Day,False,Public
+2024-02-19,CA,Heritage Day,Heritage Day,False,Public
+2024-02-19,CA,Family Day,Family Day,False,Public
+2024-03-17,CA,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2024-03-29,CA,Good Friday,Good Friday,True,Public
+2024-04-01,CA,Easter Monday,Easter Monday,False,Public
+2024-04-23,CA,Saint George's Day,Saint George's Day,False,Public
+2024-05-20,CA,National Patriots' Day,National Patriots' Day,False,Public
+2024-05-20,CA,Victoria Day,Victoria Day,True,Public
+2024-06-21,CA,National Aboriginal Day,National Aboriginal Day,False,Public
+2024-06-24,CA,Discovery Day,Discovery Day,False,Public
+2024-06-24,CA,Fête nationale du Québec,National Holiday,False,Public
+2024-07-01,CA,Canada Day,Canada Day,True,Public
+2024-07-12,CA,Orangemen's Day,Orangemen's Day,False,Public
+2024-08-05,CA,Civic Holiday,Civic Holiday,False,Public
+2024-08-05,CA,British Columbia Day,British Columbia Day,False,Public
+2024-08-05,CA,Heritage Day,Heritage Day,False,Public
+2024-08-05,CA,New Brunswick Day,New Brunswick Day,False,Public
+2024-08-05,CA,Natal Day,Natal Day,False,Public
+2024-08-05,CA,Saskatchewan Day,Saskatchewan Day,False,Public
+2024-08-19,CA,Gold Cup Parade Day,Gold Cup Parade Day,False,Public
+2024-08-19,CA,Discovery Day,Discovery Day,False,Public
+2024-09-02,CA,Labour Day,Labour Day,True,Public
+2024-09-30,CA,National Day for Truth and Reconciliation,National Day for Truth and Reconciliation,True,Public
+2024-10-14,CA,Thanksgiving,Thanksgiving,True,Public
+2024-11-11,CA,Armistice Day,Armistice Day,False,Public
+2024-11-11,CA,Remembrance Day,Remembrance Day,False,Public
+2024-12-25,CA,Christmas Day,Christmas Day,True,Public
+2024-12-26,CA,Boxing Day,St. Stephen's Day,False,Public
+2024-01-01,GB,New Year's Day,New Year's Day,False,Public
+2024-01-02,GB,2 January,2 January,False,Public
+2024-03-18,GB,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2024-03-29,GB,Good Friday,Good Friday,True,Public
+2024-04-01,GB,Easter Monday,Easter Monday,False,Public
+2024-05-06,GB,Early May Bank Holiday,Early May Bank Holiday,True,Public
+2024-05-27,GB,Spring Bank Holiday,Spring Bank Holiday,True,Public
+2024-07-12,GB,Battle of the Boyne,Battle of the Boyne,False,Public
+2024-08-05,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2024-08-26,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2024-12-02,GB,Saint Andrew's Day,Saint Andrew's Day,False,Public
+2024-12-25,GB,Christmas Day,Christmas Day,True,Public
+2024-12-26,GB,Boxing Day,St. Stephen's Day,True,Public
+2024-01-01,DE,Neujahr,New Year's Day,True,Public
+2024-01-06,DE,Heilige Drei Könige,Epiphany,False,Public
+2024-03-08,DE,Internationaler Frauentag,International Women's Day,False,Public
+2024-03-29,DE,Karfreitag,Good Friday,True,Public
+2024-03-31,DE,Ostersonntag,Easter Sunday,False,Public
+2024-04-01,DE,Ostermontag,Easter Monday,True,Public
+2024-05-01,DE,Tag der Arbeit,Labour Day,True,Public
+2024-05-09,DE,Christi Himmelfahrt,Ascension Day,True,Public
+2024-05-19,DE,Pfingstsonntag,Pentecost,False,Public
+2024-05-20,DE,Pfingstmontag,Whit Monday,True,Public
+2024-05-30,DE,Fronleichnam,Corpus Christi,False,Public
+2024-08-15,DE,Mariä Himmelfahrt,Assumption Day,False,Public
+2024-09-20,DE,Weltkindertag,World Children's Day,False,Public
+2024-10-03,DE,Tag der Deutschen Einheit,German Unity Day,True,Public
+2024-10-31,DE,Reformationstag,Reformation Day,False,Public
+2024-11-01,DE,Allerheiligen,All Saints' Day,False,Public
+2024-11-20,DE,Buß- und Bettag,Repentance and Prayer Day,False,Public
+2024-12-25,DE,Erster Weihnachtstag,Christmas Day,True,Public
+2024-12-26,DE,Zweiter Weihnachtstag,St. Stephen's Day,True,Public
+2024-01-01,FR,Jour de l'an,New Year's Day,True,Public
+2024-04-01,FR,Lundi de Pâques,Easter Monday,True,Public
+2024-05-01,FR,Fête du Travail,Labour Day,True,Public
+2024-05-08,FR,Victoire 1945,Victory in Europe Day,True,Public
+2024-05-09,FR,Ascension,Ascension Day,True,Public
+2024-05-20,FR,Lundi de Pentecôte,Whit Monday,True,Public
+2024-07-14,FR,Fête nationale,Bastille Day,True,Public
+2024-08-15,FR,Assomption,Assumption Day,True,Public
+2024-11-01,FR,Toussaint,All Saints' Day,True,Public
+2024-11-11,FR,Armistice 1918,Armistice Day,True,Public
+2024-12-25,FR,Noël,Christmas Day,True,Public
+2024-01-01,ES,Año Nuevo,New Year's Day,True,Public
+2024-01-06,ES,Día de Reyes / Epifanía del Señor,Epiphany,True,Public
+2024-02-13,ES,Martes de Carnaval,Carnival Tuesday,False,Public
+2024-02-28,ES,Día de Andalucía,Day of Andalucía,False,Public
+2024-03-01,ES,Dia de les Illes Balears,Day of the Balearic Islands,False,Public
+2024-03-19,ES,San José,Saint Joseph's Day,False,Public
+2024-03-28,ES,Jueves Santo,Maundy Thursday,False,Public
+2024-03-29,ES,Viernes Santo,Good Friday,True,Public
+2024-04-01,ES,Lunes de Pascua,Easter Monday,False,Public
+2024-04-23,ES,Día de Castilla y León,Castile and León Day,False,Public
+2024-04-23,ES,San Jorge (Día de Aragón),Day of Aragón,False,Public
+2024-05-01,ES,Fiesta del trabajo,Labour Day,True,Public
+2024-05-02,ES,Fiesta de la Comunidad de Madrid,Day of Madrid,False,Public
+2024-05-17,ES,Día das Letras Galegas,Galician Literature Day,False,Public
+2024-05-30,ES,Corpus Christi,Corpus Christi,False,Public
+2024-05-30,ES,Día de Canarias,Day of the Canary Islands,False,Public
+2024-05-31,ES,Día de la Región Castilla-La Mancha,Day of Castilla-La Mancha,False,Public
+2024-06-10,ES,Día de La Rioja,Day of La Rioja,False,Public
+2024-06-09,ES,Día de la Región de Murcia,Day of Murcia,False,Public
+2024-06-24,ES,Sant Joan,St. John's Day,False,Public
+2024-07-25,ES,Santiago Apóstol,Santiago Apóstol,False,Public
+2024-07-28,ES,Día de las Instituciones de Cantabria,Day of the Cantabrian Institutions,False,Public
+2024-08-15,ES,Asunción,Assumption,True,Public
+2024-09-09,ES,Día de Asturias,Day of Asturias,False,Public
+2024-09-08,ES,Día de Extremadura,Day of Extremadura,False,Public
+2024-09-11,ES,Diada Nacional de Catalunya,National Day of Catalonia,False,Public
+2024-09-15,ES,Festividad de la Bien Aparecida,Feast of Our Lady of Bien Aparecida,False,Public
+2024-10-09,ES,Dia de la Comunitat Valenciana,Day of the Valencian Community,False,Public
+2024-10-12,ES,Fiesta Nacional de España,National Day of Spain,True,Public
+2024-11-01,ES,Día de todos los Santos,All Saints Day,True,Public
+2024-12-06,ES,Día de la Constitución,Constitution Day,True,Public
+2024-12-08,ES,Inmaculada Concepción,Immaculate Conception,True,Public
+2024-12-09,ES,Lunes siguiente a la Inmaculada Concepción,Immaculate Conception,False,Public
+2024-12-25,ES,Navidad,Christmas Day,True,Public
+2024-12-26,ES,Feast of Saint Stephen,St. Stephen's Day,False,Public
+2024-01-01,IT,Capodanno,New Year's Day,True,Public
+2024-01-06,IT,Epifania,Epiphany,True,Public
+2024-03-31,IT,Pasqua,Easter Sunday,True,Public
+2024-04-01,IT,Lunedì dell'Angelo,Easter Monday,True,Public
+2024-04-25,IT,Festa della Liberazione,Liberation Day,True,Public
+2024-05-01,IT,Festa del Lavoro,International Workers Day,True,Public
+2024-05-20,IT,Lunedì di Pentecoste,Whit Monday,False,Public
+2024-06-02,IT,Festa della Repubblica,Republic Day,True,Public
+2024-08-15,IT,Ferragosto o Assunzione,Assumption Day,True,Public
+2024-11-01,IT,Tutti i Santi,All Saints Day,True,Public
+2024-12-08,IT,Immacolata Concezione,Immaculate Conception,True,Public
+2024-12-25,IT,Natale,Christmas Day,True,Public
+2024-12-26,IT,Santo Stefano,St. Stephen's Day,True,Public
+2024-01-01,NL,Nieuwjaarsdag,New Year's Day,True,Public
+2024-03-29,NL,Goede Vrijdag,Good Friday,True,"School,Authorities,Observance"
+2024-03-31,NL,Eerste Paasdag,Easter Sunday,True,Public
+2024-04-01,NL,Tweede Paasdag,Easter Monday,True,Public
+2024-04-27,NL,Koningsdag,King's Day,True,Public
+2024-05-05,NL,Bevrijdingsdag,Liberation Day,True,"School,Authorities"
+2024-05-09,NL,Hemelvaartsdag,Ascension Day,True,Public
+2024-05-19,NL,Eerste Pinksterdag,Pentecost,True,Public
+2024-05-20,NL,Tweede Pinksterdag,Whit Monday,True,Public
+2024-12-25,NL,Eerste Kerstdag,Christmas Day,True,Public
+2024-12-26,NL,Tweede Kerstdag,St. Stephen's Day,True,Public
+2024-01-01,SE,Nyårsdagen,New Year's Day,True,Public
+2024-01-06,SE,Trettondedag jul,Epiphany,True,Public
+2024-03-29,SE,Långfredagen,Good Friday,True,Public
+2024-03-31,SE,Påskdagen,Easter Sunday,True,Public
+2024-04-01,SE,Annandag påsk,Easter Monday,True,Public
+2024-05-01,SE,Första maj,International Workers' Day,True,Public
+2024-05-09,SE,Kristi himmelsfärdsdag,Ascension Day,True,Public
+2024-05-19,SE,Pingstdagen,Pentecost,True,Public
+2024-06-06,SE,Sveriges nationaldag,National Day of Sweden,True,Public
+2024-06-21,SE,Midsommarafton,Midsummer Eve,True,Public
+2024-06-22,SE,Midsommardagen,Midsummer Day,True,Public
+2024-11-02,SE,Alla helgons dag,All Saints' Day,True,Public
+2024-12-24,SE,Julafton,Christmas Eve,True,Public
+2024-12-25,SE,Juldagen,Christmas Day,True,Public
+2024-12-26,SE,Annandag jul,St. Stephen's Day,True,Public
+2024-12-31,SE,Nyårsafton,New Year's Eve,True,Public
+2024-01-01,JP,元日,New Year's Day,True,Public
+2024-01-08,JP,成人の日,Coming of Age Day,True,Public
+2024-02-12,JP,建国記念の日,Foundation Day,True,Public
+2024-02-23,JP,天皇誕生日,The Emperor's Birthday,True,Public
+2024-03-20,JP,春分の日,Vernal Equinox Day,True,Public
+2024-04-29,JP,昭和の日,Shōwa Day,True,Public
+2024-05-03,JP,憲法記念日,Constitution Memorial Day,True,Public
+2024-05-04,JP,みどりの日,Greenery Day,True,Public
+2024-05-06,JP,こどもの日,Children's Day,True,Public
+2024-07-15,JP,海の日,Marine Day,True,Public
+2024-08-12,JP,山の日,Mountain Day,True,Public
+2024-09-16,JP,敬老の日,Respect for the Aged Day,True,Public
+2024-09-22,JP,秋分の日,Autumnal Equinox Day,True,Public
+2024-10-14,JP,スポーツの日,Sports Day,True,Public
+2024-11-04,JP,文化の日,Culture Day,True,Public
+2024-11-23,JP,勤労感謝の日,Labour Thanksgiving Day,True,Public
+2024-01-01,AU,New Year's Day,New Year's Day,True,Public
+2024-01-26,AU,Australia Day,Australia Day,True,Public
+2024-03-04,AU,Labour Day,Labour Day,False,Public
+2024-03-11,AU,Canberra Day,Canberra Day,False,Public
+2024-03-11,AU,Adelaide Cup Day,Adelaide Cup Day,False,Public
+2024-03-11,AU,Eight Hours Day,Eight Hours Day,False,Public
+2024-03-11,AU,Labour Day,Labour Day,False,Public
+2024-03-29,AU,Good Friday,Good Friday,True,Public
+2024-03-30,AU,Easter Eve,Holy Saturday,False,Public
+2024-03-31,AU,Easter Sunday,Easter Sunday,False,Public
+2024-04-01,AU,Easter Monday,Easter Monday,True,Public
+2024-04-25,AU,Anzac Day,Anzac Day,True,Public
+2024-05-06,AU,May Day,May Day,False,Public
+2024-05-06,AU,Labour Day,Labour Day,False,Public
+2024-05-27,AU,Reconciliation Day,Reconciliation Day,False,Public
+2024-06-03,AU,Western Australia Day,Western Australia Day,False,Public
+2024-06-10,AU,King's Birthday,King's Birthday,False,Public
+2024-08-05,AU,Picnic Day,Picnic Day,False,Public
+2024-09-27,AU,Friday before AFL Grand Final,Friday before AFL Grand Final,False,Public
+2024-09-30,AU,King's Birthday,King's Birthday,False,Public
+2024-10-07,AU,Labour Day,Labour Day,False,Public
+2024-10-07,AU,King's Birthday,King's Birthday,False,Public
+2024-11-05,AU,Melbourne Cup,Melbourne Cup,False,Public
+2024-12-25,AU,Christmas Day,Christmas Day,True,Public
+2024-12-26,AU,Boxing Day,St. Stephen's Day,True,Public
+2024-01-01,SG,New Year's Day,New Year's Day,True,Public
+2024-02-10,SG,Chinese New Year,Chinese New Year,True,Public
+2024-02-12,SG,Chinese New Year,Chinese New Year,True,Public
+2024-03-29,SG,Good Friday,Good Friday,True,Public
+2024-04-10,SG,Hari Raya Puasa,Hari Raya Puasa,True,Public
+2024-05-01,SG,Labour Day,Labour Day,True,Public
+2024-05-22,SG,Vesak Day,Vesak Day,True,Public
+2024-06-17,SG,Hari Raya Haji,Hari Raya Haji,True,Public
+2024-08-09,SG,National Day,National Day,True,Public
+2024-10-31,SG,Deepavali,Deepavali,True,Public
+2024-12-25,SG,Christmas Day,Christmas Day,True,Public
+2024-01-01,KR,새해,New Year's Day,True,Public
+2024-02-09,KR,설날,Lunar New Year,True,Public
+2024-02-10,KR,설날,Lunar New Year,True,Public
+2024-02-12,KR,설날,Lunar New Year,True,Public
+2024-03-01,KR,3·1절,Independence Movement Day,True,Public
+2024-04-10,KR,국회의원 선거일,National Assembly Election Day,True,Public
+2024-05-06,KR,어린이날,Children's Day,True,Public
+2024-05-15,KR,부처님 오신 날,Buddha's Birthday,True,Public
+2024-06-06,KR,현충일,Memorial Day,True,Public
+2024-07-17,KR,제헌절,Constitution Day,True,Observance
+2024-08-15,KR,광복절,Liberation Day,True,Public
+2024-09-16,KR,추석,Chuseok,True,Public
+2024-09-17,KR,추석,Chuseok,True,Public
+2024-09-18,KR,추석,Chuseok,True,Public
+2024-10-01,KR,임시공휴일,Armed Forces Day,True,Public
+2024-10-03,KR,개천절,National Foundation Day,True,Public
+2024-10-09,KR,한글날,Hangul Day,True,Public
+2024-12-25,KR,크리스마스,Christmas Day,True,Public
+2024-01-01,BR,Confraternização Universal,New Year's Day,True,Public
+2024-02-12,BR,Carnaval,Carnival,True,"Bank,Optional"
+2024-02-13,BR,Carnaval,Carnival,True,"Bank,Optional"
+2024-03-29,BR,Sexta-feira Santa,Good Friday,True,Public
+2024-03-31,BR,Domingo de Páscoa,Easter Sunday,True,Public
+2024-04-21,BR,Dia de Tiradentes,Tiradentes,True,Public
+2024-05-01,BR,Dia do Trabalhador,Labour Day,True,Public
+2024-05-30,BR,Corpus Christi,Corpus Christi,True,Public
+2024-07-09,BR,Revolução Constitucionalista de 1932,Constitutionalist Revolution of 1932,False,Public
+2024-09-07,BR,Dia da Independência,Independence Day,True,Public
+2024-10-12,BR,Nossa Senhora Aparecida,Our Lady of Aparecida,True,Public
+2024-11-02,BR,Dia de Finados,All Souls' Day,True,Public
+2024-11-15,BR,Proclamação da República,Republic Proclamation Day,True,Public
+2024-11-20,BR,Dia da Consciência Negra,Black Awareness Day,True,Public
+2024-12-25,BR,Natal,Christmas Day,True,Public
+2024-01-01,MX,Año Nuevo,New Year's Day,True,Public
+2024-02-05,MX,Día de la Constitución,Constitution Day,True,Public
+2024-03-18,MX,Natalicio de Benito Juárez,Benito Juárez's birthday,True,Public
+2024-03-28,MX,Jueves Santo,Maundy Thursday,True,"Bank,School,Authorities"
+2024-03-29,MX,Viernes Santo,Good Friday,True,"Bank,School,Authorities"
+2024-05-01,MX,Día del Trabajo,Labour Day,True,Public
+2024-09-16,MX,Día de la Independencia,Independence Day,True,Public
+2024-10-01,MX,Transmisión del Poder Ejecutivo Federal,Inauguration Day,True,Public
+2024-11-18,MX,Día de la Revolución,Revolution Day,True,Public
+2024-12-25,MX,Navidad,Christmas Day,True,Public
+2024-01-01,CL,Año Nuevo,New Year's Day,True,Public
+2024-03-29,CL,Viernes Santo,Good Friday,True,Public
+2024-03-30,CL,Sábado Santo,Holy Saturday,True,Public
+2024-05-01,CL,Día Nacional del Trabajo,Labour Day,True,Public
+2024-05-21,CL,Día de las Glorias Navales,Navy Day,True,Public
+2024-06-07,CL,Asalto y Toma del Morro de Arica,Battle of Arica,False,Public
+2024-06-20,CL,Día Nacional de los Pueblos Indígenas,National Day of Indigenous Peoples,True,Public
+2024-06-29,CL,San Pedro y San Pablo,Saint Peter and Saint Paul,True,Public
+2024-07-16,CL,Día de la Virgen del Carmen,Our Lady of Mount Carmel,True,Public
+2024-08-15,CL,Asunción de la Virgen,Assumption of Mary,True,Public
+2024-08-20,CL,Nacimiento del Prócer de la Independencia,Birth of Bernardo O'Higgins,False,Public
+2024-09-18,CL,Independencia Nacional,National holiday,True,Public
+2024-09-19,CL,Día de las Glorias del Ejército,Army Day,True,Public
+2024-09-20,CL,Feriado adicional de Fiestas Patrias,Additional National Holiday,True,Public
+2024-10-12,CL,Encuentro de Dos Mundos,Columbus Day,True,Public
+2024-10-27,CL,Día de elecciones,Election day,True,Public
+2024-10-31,CL,Día Nacional de las Iglesias Evangélicas y Protestantes,Reformation Day,True,Public
+2024-11-01,CL,Día de Todos los Santos,All Saints Day,True,Public
+2024-12-08,CL,Inmaculada Concepción,Immaculate Conception,True,Public
+2024-12-25,CL,Navidad / Natividad del Señor,Christmas Day,True,Public
+2025-01-01,US,New Year's Day,New Year's Day,True,"Public,Bank"
+2025-01-20,US,"Martin Luther King, Jr. Day","Martin Luther King, Jr. Day",True,"Public,Bank"
+2025-02-12,US,Lincoln's Birthday,Lincoln's Birthday,False,Observance
+2025-02-17,US,Washington's Birthday,Presidents Day,True,"Public,Bank"
+2025-04-18,US,Good Friday,Good Friday,False,Public
+2025-04-18,US,Good Friday,Good Friday,False,Optional
+2025-05-08,US,Truman Day,Truman Day,False,"School,Authorities"
+2025-05-26,US,Memorial Day,Memorial Day,True,"Public,Bank"
+2025-06-19,US,Juneteenth National Independence Day,Juneteenth National Independence Day,True,"Public,Bank"
+2025-07-04,US,Independence Day,Independence Day,True,"Public,Bank"
+2025-09-01,US,Labor Day,Labour Day,True,"Public,Bank"
+2025-10-13,US,Columbus Day,Columbus Day,False,Public
+2025-10-13,US,Columbus Day,Columbus Day,True,Bank
+2025-10-13,US,Indigenous Peoples' Day,Indigenous Peoples' Day,False,Public
+2025-11-11,US,Veterans Day,Veterans Day,True,"Public,Bank"
+2025-11-27,US,Thanksgiving Day,Thanksgiving Day,True,"Public,Bank"
+2025-12-25,US,Christmas Day,Christmas Day,True,"Public,Bank"
+2025-01-01,CA,New Year's Day,New Year's Day,True,Public
+2025-02-17,CA,Louis Riel Day,Louis Riel Day,False,Public
+2025-02-17,CA,Islander Day,Islander Day,False,Public
+2025-02-17,CA,Heritage Day,Heritage Day,False,Public
+2025-02-17,CA,Family Day,Family Day,False,Public
+2025-03-17,CA,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2025-04-18,CA,Good Friday,Good Friday,True,Public
+2025-04-21,CA,Easter Monday,Easter Monday,False,Public
+2025-04-23,CA,Saint George's Day,Saint George's Day,False,Public
+2025-05-19,CA,National Patriots' Day,National Patriots' Day,False,Public
+2025-05-19,CA,Victoria Day,Victoria Day,True,Public
+2025-06-21,CA,National Aboriginal Day,National Aboriginal Day,False,Public
+2025-06-24,CA,Discovery Day,Discovery Day,False,Public
+2025-06-24,CA,Fête nationale du Québec,National Holiday,False,Public
+2025-07-01,CA,Canada Day,Canada Day,True,Public
+2025-07-12,CA,Orangemen's Day,Orangemen's Day,False,Public
+2025-08-04,CA,Civic Holiday,Civic Holiday,False,Public
+2025-08-04,CA,British Columbia Day,British Columbia Day,False,Public
+2025-08-04,CA,Heritage Day,Heritage Day,False,Public
+2025-08-04,CA,New Brunswick Day,New Brunswick Day,False,Public
+2025-08-04,CA,Natal Day,Natal Day,False,Public
+2025-08-04,CA,Saskatchewan Day,Saskatchewan Day,False,Public
+2025-08-18,CA,Gold Cup Parade Day,Gold Cup Parade Day,False,Public
+2025-08-18,CA,Discovery Day,Discovery Day,False,Public
+2025-09-01,CA,Labour Day,Labour Day,True,Public
+2025-09-30,CA,National Day for Truth and Reconciliation,National Day for Truth and Reconciliation,True,Public
+2025-10-13,CA,Thanksgiving,Thanksgiving,True,Public
+2025-11-11,CA,Armistice Day,Armistice Day,False,Public
+2025-11-11,CA,Remembrance Day,Remembrance Day,False,Public
+2025-12-25,CA,Christmas Day,Christmas Day,True,Public
+2025-12-26,CA,Boxing Day,St. Stephen's Day,False,Public
+2025-01-01,GB,New Year's Day,New Year's Day,False,Public
+2025-01-02,GB,2 January,2 January,False,Public
+2025-03-17,GB,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2025-04-18,GB,Good Friday,Good Friday,True,Public
+2025-04-21,GB,Easter Monday,Easter Monday,False,Public
+2025-05-05,GB,Early May Bank Holiday,Early May Bank Holiday,True,Public
+2025-05-26,GB,Spring Bank Holiday,Spring Bank Holiday,True,Public
+2025-07-14,GB,Battle of the Boyne,Battle of the Boyne,False,Public
+2025-08-04,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2025-08-25,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2025-12-01,GB,Saint Andrew's Day,Saint Andrew's Day,False,Public
+2025-12-25,GB,Christmas Day,Christmas Day,True,Public
+2025-12-26,GB,Boxing Day,St. Stephen's Day,True,Public
+2025-01-01,DE,Neujahr,New Year's Day,True,Public
+2025-01-06,DE,Heilige Drei Könige,Epiphany,False,Public
+2025-03-08,DE,Internationaler Frauentag,International Women's Day,False,Public
+2025-04-18,DE,Karfreitag,Good Friday,True,Public
+2025-04-20,DE,Ostersonntag,Easter Sunday,False,Public
+2025-04-21,DE,Ostermontag,Easter Monday,True,Public
+2025-05-01,DE,Tag der Arbeit,Labour Day,True,Public
+2025-05-08,DE,Tag der Befreiung,Liberation Day,False,Public
+2025-05-29,DE,Christi Himmelfahrt,Ascension Day,True,Public
+2025-06-08,DE,Pfingstsonntag,Pentecost,False,Public
+2025-06-09,DE,Pfingstmontag,Whit Monday,True,Public
+2025-06-19,DE,Fronleichnam,Corpus Christi,False,Public
+2025-08-15,DE,Mariä Himmelfahrt,Assumption Day,False,Public
+2025-09-20,DE,Weltkindertag,World Children's Day,False,Public
+2025-10-03,DE,Tag der Deutschen Einheit,German Unity Day,True,Public
+2025-10-31,DE,Reformationstag,Reformation Day,False,Public
+2025-11-01,DE,Allerheiligen,All Saints' Day,False,Public
+2025-11-19,DE,Buß- und Bettag,Repentance and Prayer Day,False,Public
+2025-12-25,DE,Erster Weihnachtstag,Christmas Day,True,Public
+2025-12-26,DE,Zweiter Weihnachtstag,St. Stephen's Day,True,Public
+2025-01-01,FR,Jour de l'an,New Year's Day,True,Public
+2025-04-21,FR,Lundi de Pâques,Easter Monday,True,Public
+2025-05-01,FR,Fête du Travail,Labour Day,True,Public
+2025-05-08,FR,Victoire 1945,Victory in Europe Day,True,Public
+2025-05-29,FR,Ascension,Ascension Day,True,Public
+2025-06-09,FR,Lundi de Pentecôte,Whit Monday,True,Public
+2025-07-14,FR,Fête nationale,Bastille Day,True,Public
+2025-08-15,FR,Assomption,Assumption Day,True,Public
+2025-11-01,FR,Toussaint,All Saints' Day,True,Public
+2025-11-11,FR,Armistice 1918,Armistice Day,True,Public
+2025-12-25,FR,Noël,Christmas Day,True,Public
+2025-01-01,ES,Año Nuevo,New Year's Day,True,Public
+2025-01-06,ES,Día de Reyes / Epifanía del Señor,Epiphany,True,Public
+2025-02-28,ES,Día de Andalucía,Day of Andalucía,False,Public
+2025-03-01,ES,Dia de les Illes Balears,Day of the Balearic Islands,False,Public
+2025-03-19,ES,San José,Saint Joseph's Day,False,Public
+2025-04-17,ES,Jueves Santo,Maundy Thursday,False,Public
+2025-04-18,ES,Viernes Santo,Good Friday,True,Public
+2025-04-21,ES,Lunes de Pascua,Easter Monday,False,Public
+2025-04-23,ES,Día de Castilla y León,Castile and León Day,False,Public
+2025-04-23,ES,San Jorge (Día de Aragón),Day of Aragón,False,Public
+2025-05-01,ES,Fiesta del trabajo,Labour Day,True,Public
+2025-05-02,ES,Fiesta de la Comunidad de Madrid,Day of Madrid,False,Public
+2025-05-17,ES,Día das Letras Galegas,Galician Literature Day,False,Public
+2025-05-30,ES,Día de Canarias,Day of the Canary Islands,False,Public
+2025-05-31,ES,Día de la Región Castilla-La Mancha,Day of Castilla-La Mancha,False,Public
+2025-06-09,ES,Día de La Rioja,Day of La Rioja,False,Public
+2025-06-09,ES,Día de la Región de Murcia,Day of Murcia,False,Public
+2025-06-19,ES,Corpus Christi,Corpus Christi,False,Public
+2025-06-24,ES,Sant Joan,St. John's Day,False,Public
+2025-07-25,ES,Santiago Apóstol,Santiago Apóstol,False,Public
+2025-07-28,ES,Día de las Instituciones de Cantabria,Day of the Cantabrian Institutions,False,Public
+2025-08-15,ES,Asunción,Assumption,True,Public
+2025-09-08,ES,Día de Asturias,Day of Asturias,False,Public
+2025-09-08,ES,Día de Extremadura,Day of Extremadura,False,Public
+2025-09-11,ES,Diada Nacional de Catalunya,National Day of Catalonia,False,Public
+2025-09-15,ES,Festividad de la Bien Aparecida,Feast of Our Lady of Bien Aparecida,False,Public
+2025-10-09,ES,Dia de la Comunitat Valenciana,Day of the Valencian Community,False,Public
+2025-10-12,ES,Fiesta Nacional de España,National Day of Spain,True,Public
+2025-10-13,ES,Lunes siguiente a la Fiesta Nacional de España,National Day of Spain,False,Public
+2025-11-01,ES,Día de todos los Santos,All Saints Day,True,Public
+2025-12-06,ES,Día de la Constitución,Constitution Day,True,Public
+2025-12-08,ES,Inmaculada Concepción,Immaculate Conception,True,Public
+2025-12-25,ES,Navidad,Christmas Day,True,Public
+2025-12-26,ES,Feast of Saint Stephen,St. Stephen's Day,False,Public
+2025-01-01,IT,Capodanno,New Year's Day,True,Public
+2025-01-06,IT,Epifania,Epiphany,True,Public
+2025-04-20,IT,Pasqua,Easter Sunday,True,Public
+2025-04-21,IT,Lunedì dell'Angelo,Easter Monday,True,Public
+2025-04-25,IT,Festa della Liberazione,Liberation Day,True,Public
+2025-05-01,IT,Festa del Lavoro,International Workers Day,True,Public
+2025-06-02,IT,Festa della Repubblica,Republic Day,True,Public
+2025-06-09,IT,Lunedì di Pentecoste,Whit Monday,False,Public
+2025-08-15,IT,Ferragosto o Assunzione,Assumption Day,True,Public
+2025-11-01,IT,Tutti i Santi,All Saints Day,True,Public
+2025-12-08,IT,Immacolata Concezione,Immaculate Conception,True,Public
+2025-12-25,IT,Natale,Christmas Day,True,Public
+2025-12-26,IT,Santo Stefano,St. Stephen's Day,True,Public
+2025-01-01,NL,Nieuwjaarsdag,New Year's Day,True,Public
+2025-04-18,NL,Goede Vrijdag,Good Friday,True,"School,Authorities,Observance"
+2025-04-20,NL,Eerste Paasdag,Easter Sunday,True,Public
+2025-04-21,NL,Tweede Paasdag,Easter Monday,True,Public
+2025-04-26,NL,Koningsdag,King's Day,True,Public
+2025-05-05,NL,Bevrijdingsdag,Liberation Day,True,"School,Authorities"
+2025-05-29,NL,Hemelvaartsdag,Ascension Day,True,Public
+2025-06-08,NL,Eerste Pinksterdag,Pentecost,True,Public
+2025-06-09,NL,Tweede Pinksterdag,Whit Monday,True,Public
+2025-12-25,NL,Eerste Kerstdag,Christmas Day,True,Public
+2025-12-26,NL,Tweede Kerstdag,St. Stephen's Day,True,Public
+2025-01-01,SE,Nyårsdagen,New Year's Day,True,Public
+2025-01-06,SE,Trettondedag jul,Epiphany,True,Public
+2025-04-18,SE,Långfredagen,Good Friday,True,Public
+2025-04-20,SE,Påskdagen,Easter Sunday,True,Public
+2025-04-21,SE,Annandag påsk,Easter Monday,True,Public
+2025-05-01,SE,Första maj,International Workers' Day,True,Public
+2025-05-29,SE,Kristi himmelsfärdsdag,Ascension Day,True,Public
+2025-06-06,SE,Sveriges nationaldag,National Day of Sweden,True,Public
+2025-06-08,SE,Pingstdagen,Pentecost,True,Public
+2025-06-20,SE,Midsommarafton,Midsummer Eve,True,Public
+2025-06-21,SE,Midsommardagen,Midsummer Day,True,Public
+2025-11-01,SE,Alla helgons dag,All Saints' Day,True,Public
+2025-12-24,SE,Julafton,Christmas Eve,True,Public
+2025-12-25,SE,Juldagen,Christmas Day,True,Public
+2025-12-26,SE,Annandag jul,St. Stephen's Day,True,Public
+2025-12-31,SE,Nyårsafton,New Year's Eve,True,Public
+2025-01-01,JP,元日,New Year's Day,True,Public
+2025-01-13,JP,成人の日,Coming of Age Day,True,Public
+2025-02-11,JP,建国記念の日,Foundation Day,True,Public
+2025-02-24,JP,天皇誕生日,The Emperor's Birthday,True,Public
+2025-03-20,JP,春分の日,Vernal Equinox Day,True,Public
+2025-04-29,JP,昭和の日,Shōwa Day,True,Public
+2025-05-03,JP,憲法記念日,Constitution Memorial Day,True,Public
+2025-05-06,JP,みどりの日,Greenery Day,True,Public
+2025-05-05,JP,こどもの日,Children's Day,True,Public
+2025-07-21,JP,海の日,Marine Day,True,Public
+2025-08-11,JP,山の日,Mountain Day,True,Public
+2025-09-15,JP,敬老の日,Respect for the Aged Day,True,Public
+2025-09-23,JP,秋分の日,Autumnal Equinox Day,True,Public
+2025-10-13,JP,スポーツの日,Sports Day,True,Public
+2025-11-03,JP,文化の日,Culture Day,True,Public
+2025-11-24,JP,勤労感謝の日,Labour Thanksgiving Day,True,Public
+2025-01-01,AU,New Year's Day,New Year's Day,True,Public
+2025-01-27,AU,Australia Day,Australia Day,True,Public
+2025-03-03,AU,Labour Day,Labour Day,False,Public
+2025-03-10,AU,Canberra Day,Canberra Day,False,Public
+2025-03-10,AU,Adelaide Cup Day,Adelaide Cup Day,False,Public
+2025-03-10,AU,Eight Hours Day,Eight Hours Day,False,Public
+2025-03-10,AU,Labour Day,Labour Day,False,Public
+2025-04-18,AU,Good Friday,Good Friday,True,Public
+2025-04-19,AU,Easter Eve,Holy Saturday,False,Public
+2025-04-20,AU,Easter Sunday,Easter Sunday,False,Public
+2025-04-21,AU,Easter Monday,Easter Monday,True,Public
+2025-04-25,AU,Anzac Day,Anzac Day,True,Public
+2025-05-05,AU,May Day,May Day,False,Public
+2025-05-05,AU,Labour Day,Labour Day,False,Public
+2025-06-02,AU,Reconciliation Day,Reconciliation Day,False,Public
+2025-06-02,AU,Western Australia Day,Western Australia Day,False,Public
+2025-06-09,AU,King's Birthday,King's Birthday,False,Public
+2025-08-04,AU,Picnic Day,Picnic Day,False,Public
+2025-09-26,AU,Friday before AFL Grand Final,Friday before AFL Grand Final,False,Public
+2025-09-29,AU,King's Birthday,King's Birthday,False,Public
+2025-10-06,AU,Labour Day,Labour Day,False,Public
+2025-10-06,AU,King's Birthday,King's Birthday,False,Public
+2025-11-04,AU,Melbourne Cup,Melbourne Cup,False,Public
+2025-12-25,AU,Christmas Day,Christmas Day,True,Public
+2025-12-26,AU,Boxing Day,St. Stephen's Day,True,Public
+2025-01-01,SG,New Year's Day,New Year's Day,True,Public
+2025-01-29,SG,Chinese New Year,Chinese New Year,True,Public
+2025-01-30,SG,Chinese New Year,Chinese New Year,True,Public
+2025-03-31,SG,Hari Raya Puasa,Hari Raya Puasa,True,Public
+2025-04-18,SG,Good Friday,Good Friday,True,Public
+2025-05-01,SG,Labour Day,Labour Day,True,Public
+2025-05-12,SG,Vesak Day,Vesak Day,True,Public
+2025-06-07,SG,Hari Raya Haji,Hari Raya Haji,True,Public
+2025-08-09,SG,National Day,National Day,True,Public
+2025-10-21,SG,Deepavali,Deepavali,True,Public
+2025-12-25,SG,Christmas Day,Christmas Day,True,Public
+2025-01-01,KR,새해,New Year's Day,True,Public
+2025-01-27,KR,임시공휴일,Temporary Public Holiday,True,Public
+2025-01-28,KR,설날,Lunar New Year,True,Public
+2025-01-29,KR,설날,Lunar New Year,True,Public
+2025-01-30,KR,설날,Lunar New Year,True,Public
+2025-03-03,KR,3·1절,Independence Movement Day,True,Public
+2025-05-05,KR,어린이날,Children's Day,True,Public
+2025-05-06,KR,부처님 오신 날,Buddha's Birthday,True,Public
+2025-06-03,KR,대통령 선거일,Presidential Election Day,True,Public
+2025-06-06,KR,현충일,Memorial Day,True,Public
+2025-07-17,KR,제헌절,Constitution Day,True,Observance
+2025-08-15,KR,광복절,Liberation Day,True,Public
+2025-10-03,KR,개천절,National Foundation Day,True,Public
+2025-10-08,KR,추석,Chuseok,True,Public
+2025-10-06,KR,추석,Chuseok,True,Public
+2025-10-07,KR,추석,Chuseok,True,Public
+2025-10-09,KR,한글날,Hangul Day,True,Public
+2025-12-25,KR,크리스마스,Christmas Day,True,Public
+2025-01-01,BR,Confraternização Universal,New Year's Day,True,Public
+2025-03-03,BR,Carnaval,Carnival,True,"Bank,Optional"
+2025-03-04,BR,Carnaval,Carnival,True,"Bank,Optional"
+2025-04-18,BR,Sexta-feira Santa,Good Friday,True,Public
+2025-04-20,BR,Domingo de Páscoa,Easter Sunday,True,Public
+2025-04-21,BR,Dia de Tiradentes,Tiradentes,True,Public
+2025-05-01,BR,Dia do Trabalhador,Labour Day,True,Public
+2025-06-19,BR,Corpus Christi,Corpus Christi,True,Public
+2025-07-09,BR,Revolução Constitucionalista de 1932,Constitutionalist Revolution of 1932,False,Public
+2025-09-07,BR,Dia da Independência,Independence Day,True,Public
+2025-10-12,BR,Nossa Senhora Aparecida,Our Lady of Aparecida,True,Public
+2025-11-02,BR,Dia de Finados,All Souls' Day,True,Public
+2025-11-15,BR,Proclamação da República,Republic Proclamation Day,True,Public
+2025-11-20,BR,Dia da Consciência Negra,Black Awareness Day,True,Public
+2025-12-25,BR,Natal,Christmas Day,True,Public
+2025-01-01,MX,Año Nuevo,New Year's Day,True,Public
+2025-02-03,MX,Día de la Constitución,Constitution Day,True,Public
+2025-03-17,MX,Natalicio de Benito Juárez,Benito Juárez's birthday,True,Public
+2025-04-17,MX,Jueves Santo,Maundy Thursday,True,"Bank,School,Authorities"
+2025-04-18,MX,Viernes Santo,Good Friday,True,"Bank,School,Authorities"
+2025-05-01,MX,Día del Trabajo,Labour Day,True,Public
+2025-09-16,MX,Día de la Independencia,Independence Day,True,Public
+2025-11-17,MX,Día de la Revolución,Revolution Day,True,Public
+2025-12-25,MX,Navidad,Christmas Day,True,Public
+2025-01-01,CL,Año Nuevo,New Year's Day,True,Public
+2025-04-18,CL,Viernes Santo,Good Friday,True,Public
+2025-04-19,CL,Sábado Santo,Holy Saturday,True,Public
+2025-05-01,CL,Día Nacional del Trabajo,Labour Day,True,Public
+2025-05-21,CL,Día de las Glorias Navales,Navy Day,True,Public
+2025-06-07,CL,Asalto y Toma del Morro de Arica,Battle of Arica,False,Public
+2025-06-20,CL,Día Nacional de los Pueblos Indígenas,National Day of Indigenous Peoples,True,Public
+2025-06-29,CL,San Pedro y San Pablo,Saint Peter and Saint Paul,True,Public
+2025-06-29,CL,Día de elecciones,Election day,True,Public
+2025-07-16,CL,Día de la Virgen del Carmen,Our Lady of Mount Carmel,True,Public
+2025-08-15,CL,Asunción de la Virgen,Assumption of Mary,True,Public
+2025-08-20,CL,Nacimiento del Prócer de la Independencia,Birth of Bernardo O'Higgins,False,Public
+2025-09-18,CL,Independencia Nacional,National holiday,True,Public
+2025-09-19,CL,Día de las Glorias del Ejército,Army Day,True,Public
+2025-10-12,CL,Encuentro de Dos Mundos,Columbus Day,True,Public
+2025-10-31,CL,Día Nacional de las Iglesias Evangélicas y Protestantes,Reformation Day,True,Public
+2025-11-01,CL,Día de Todos los Santos,All Saints Day,True,Public
+2025-11-16,CL,Día de elecciones,Election day,True,Public
+2025-12-08,CL,Inmaculada Concepción,Immaculate Conception,True,Public
+2025-12-14,CL,Día de elecciones,Election day,True,Public
+2025-12-25,CL,Navidad / Natividad del Señor,Christmas Day,True,Public
+2026-01-01,US,New Year's Day,New Year's Day,True,"Public,Bank"
+2026-01-19,US,"Martin Luther King, Jr. Day","Martin Luther King, Jr. Day",True,"Public,Bank"
+2026-02-12,US,Lincoln's Birthday,Lincoln's Birthday,False,Observance
+2026-02-16,US,Washington's Birthday,Presidents Day,True,"Public,Bank"
+2026-04-03,US,Good Friday,Good Friday,False,Public
+2026-04-03,US,Good Friday,Good Friday,False,Optional
+2026-05-08,US,Truman Day,Truman Day,False,"School,Authorities"
+2026-05-25,US,Memorial Day,Memorial Day,True,"Public,Bank"
+2026-06-19,US,Juneteenth National Independence Day,Juneteenth National Independence Day,True,"Public,Bank"
+2026-07-03,US,Independence Day,Independence Day,True,"Public,Bank"
+2026-09-07,US,Labor Day,Labour Day,True,"Public,Bank"
+2026-10-12,US,Columbus Day,Columbus Day,False,Public
+2026-10-12,US,Columbus Day,Columbus Day,True,Bank
+2026-10-12,US,Indigenous Peoples' Day,Indigenous Peoples' Day,False,Public
+2026-11-11,US,Veterans Day,Veterans Day,True,"Public,Bank"
+2026-11-26,US,Thanksgiving Day,Thanksgiving Day,True,"Public,Bank"
+2026-12-25,US,Christmas Day,Christmas Day,True,"Public,Bank"
+2026-01-01,CA,New Year's Day,New Year's Day,True,Public
+2026-02-16,CA,Louis Riel Day,Louis Riel Day,False,Public
+2026-02-16,CA,Islander Day,Islander Day,False,Public
+2026-02-16,CA,Heritage Day,Heritage Day,False,Public
+2026-02-16,CA,Family Day,Family Day,False,Public
+2026-03-17,CA,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2026-04-03,CA,Good Friday,Good Friday,True,Public
+2026-04-06,CA,Easter Monday,Easter Monday,False,Public
+2026-04-23,CA,Saint George's Day,Saint George's Day,False,Public
+2026-05-18,CA,National Patriots' Day,National Patriots' Day,False,Public
+2026-05-18,CA,Victoria Day,Victoria Day,True,Public
+2026-06-21,CA,National Aboriginal Day,National Aboriginal Day,False,Public
+2026-06-24,CA,Discovery Day,Discovery Day,False,Public
+2026-06-24,CA,Fête nationale du Québec,National Holiday,False,Public
+2026-07-01,CA,Canada Day,Canada Day,True,Public
+2026-07-12,CA,Orangemen's Day,Orangemen's Day,False,Public
+2026-08-03,CA,Civic Holiday,Civic Holiday,False,Public
+2026-08-03,CA,British Columbia Day,British Columbia Day,False,Public
+2026-08-03,CA,Heritage Day,Heritage Day,False,Public
+2026-08-03,CA,New Brunswick Day,New Brunswick Day,False,Public
+2026-08-03,CA,Natal Day,Natal Day,False,Public
+2026-08-03,CA,Saskatchewan Day,Saskatchewan Day,False,Public
+2026-08-17,CA,Gold Cup Parade Day,Gold Cup Parade Day,False,Public
+2026-08-17,CA,Discovery Day,Discovery Day,False,Public
+2026-09-07,CA,Labour Day,Labour Day,True,Public
+2026-09-30,CA,National Day for Truth and Reconciliation,National Day for Truth and Reconciliation,True,Public
+2026-10-12,CA,Thanksgiving,Thanksgiving,True,Public
+2026-11-11,CA,Armistice Day,Armistice Day,False,Public
+2026-11-11,CA,Remembrance Day,Remembrance Day,False,Public
+2026-12-25,CA,Christmas Day,Christmas Day,True,Public
+2026-12-26,CA,Boxing Day,St. Stephen's Day,False,Public
+2026-01-01,GB,New Year's Day,New Year's Day,False,Public
+2026-01-02,GB,2 January,2 January,False,Public
+2026-03-17,GB,Saint Patrick's Day,Saint Patrick's Day,False,Public
+2026-04-03,GB,Good Friday,Good Friday,True,Public
+2026-04-06,GB,Easter Monday,Easter Monday,False,Public
+2026-05-04,GB,Early May Bank Holiday,Early May Bank Holiday,True,Public
+2026-05-25,GB,Spring Bank Holiday,Spring Bank Holiday,True,Public
+2026-06-15,GB,World Cup Bank Holiday,World Cup Bank Holiday,False,Public
+2026-07-13,GB,Battle of the Boyne,Battle of the Boyne,False,Public
+2026-08-03,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2026-08-31,GB,Summer Bank Holiday,Summer Bank Holiday,False,Public
+2026-11-30,GB,Saint Andrew's Day,Saint Andrew's Day,False,Public
+2026-12-25,GB,Christmas Day,Christmas Day,True,Public
+2026-12-28,GB,Boxing Day,St. Stephen's Day,True,Public
+2026-01-01,DE,Neujahr,New Year's Day,True,Public
+2026-01-06,DE,Heilige Drei Könige,Epiphany,False,Public
+2026-03-08,DE,Internationaler Frauentag,International Women's Day,False,Public
+2026-04-03,DE,Karfreitag,Good Friday,True,Public
+2026-04-05,DE,Ostersonntag,Easter Sunday,False,Public
+2026-04-06,DE,Ostermontag,Easter Monday,True,Public
+2026-05-01,DE,Tag der Arbeit,Labour Day,True,Public
+2026-05-14,DE,Christi Himmelfahrt,Ascension Day,True,Public
+2026-05-24,DE,Pfingstsonntag,Pentecost,False,Public
+2026-05-25,DE,Pfingstmontag,Whit Monday,True,Public
+2026-06-04,DE,Fronleichnam,Corpus Christi,False,Public
+2026-08-15,DE,Mariä Himmelfahrt,Assumption Day,False,Public
+2026-09-20,DE,Weltkindertag,World Children's Day,False,Public
+2026-10-03,DE,Tag der Deutschen Einheit,German Unity Day,True,Public
+2026-10-31,DE,Reformationstag,Reformation Day,False,Public
+2026-11-01,DE,Allerheiligen,All Saints' Day,False,Public
+2026-11-18,DE,Buß- und Bettag,Repentance and Prayer Day,False,Public
+2026-12-25,DE,Erster Weihnachtstag,Christmas Day,True,Public
+2026-12-26,DE,Zweiter Weihnachtstag,St. Stephen's Day,True,Public
+2026-01-01,FR,Jour de l'an,New Year's Day,True,Public
+2026-04-06,FR,Lundi de Pâques,Easter Monday,True,Public
+2026-05-01,FR,Fête du Travail,Labour Day,True,Public
+2026-05-08,FR,Victoire 1945,Victory in Europe Day,True,Public
+2026-05-14,FR,Ascension,Ascension Day,True,Public
+2026-05-25,FR,Lundi de Pentecôte,Whit Monday,True,Public
+2026-07-14,FR,Fête nationale,Bastille Day,True,Public
+2026-08-15,FR,Assomption,Assumption Day,True,Public
+2026-11-01,FR,Toussaint,All Saints' Day,True,Public
+2026-11-11,FR,Armistice 1918,Armistice Day,True,Public
+2026-12-25,FR,Noël,Christmas Day,True,Public
+2026-01-01,ES,Año Nuevo,New Year's Day,True,Public
+2026-01-06,ES,Día de Reyes / Epifanía del Señor,Epiphany,True,Public
+2026-02-28,ES,Día de Andalucía,Day of Andalucía,False,Public
+2026-03-02,ES,Dia de les Illes Balears,Day of the Balearic Islands,False,Public
+2026-03-19,ES,San José,Saint Joseph's Day,False,Public
+2026-04-02,ES,Jueves Santo,Maundy Thursday,False,Public
+2026-04-03,ES,Viernes Santo,Good Friday,True,Public
+2026-04-06,ES,Lunes de Pascua,Easter Monday,False,Public
+2026-04-23,ES,Día de Castilla y León,Castile and León Day,False,Public
+2026-04-23,ES,San Jorge (Día de Aragón),Day of Aragón,False,Public
+2026-05-01,ES,Fiesta del trabajo,Labour Day,True,Public
+2026-05-02,ES,Fiesta de la Comunidad de Madrid,Day of Madrid,False,Public
+2026-05-17,ES,Día das Letras Galegas,Galician Literature Day,False,Public
+2026-05-30,ES,Día de Canarias,Day of the Canary Islands,False,Public
+2026-05-31,ES,Día de la Región Castilla-La Mancha,Day of Castilla-La Mancha,False,Public
+2026-06-04,ES,Corpus Christi,Corpus Christi,False,Public
+2026-06-09,ES,Día de La Rioja,Day of La Rioja,False,Public
+2026-06-09,ES,Día de la Región de Murcia,Day of Murcia,False,Public
+2026-06-24,ES,Sant Joan,St. John's Day,False,Public
+2026-07-25,ES,Santiago Apóstol,Santiago Apóstol,False,Public
+2026-07-28,ES,Día de las Instituciones de Cantabria,Day of the Cantabrian Institutions,False,Public
+2026-08-15,ES,Asunción,Assumption,True,Public
+2026-09-08,ES,Día de Asturias,Day of Asturias,False,Public
+2026-09-08,ES,Día de Extremadura,Day of Extremadura,False,Public
+2026-09-11,ES,Diada Nacional de Catalunya,National Day of Catalonia,False,Public
+2026-09-15,ES,Festividad de la Bien Aparecida,Feast of Our Lady of Bien Aparecida,False,Public
+2026-10-09,ES,Dia de la Comunitat Valenciana,Day of the Valencian Community,False,Public
+2026-10-12,ES,Fiesta Nacional de España,National Day of Spain,True,Public
+2026-11-01,ES,Día de todos los Santos,All Saints Day,True,Public
+2026-11-02,ES,Día siguiente a Todos los Santos,All Saints Day,False,Public
+2026-12-06,ES,Día de la Constitución,Constitution Day,True,Public
+2026-12-07,ES,Lunes siguiente al Día de la Constitución Española,Constitution Day,False,Public
+2026-12-08,ES,Inmaculada Concepción,Immaculate Conception,True,Public
+2026-12-25,ES,Navidad,Christmas Day,True,Public
+2026-12-26,ES,Feast of Saint Stephen,St. Stephen's Day,False,Public
+2026-01-01,IT,Capodanno,New Year's Day,True,Public
+2026-01-06,IT,Epifania,Epiphany,True,Public
+2026-04-05,IT,Pasqua,Easter Sunday,True,Public
+2026-04-06,IT,Lunedì dell'Angelo,Easter Monday,True,Public
+2026-04-25,IT,Festa della Liberazione,Liberation Day,True,Public
+2026-05-01,IT,Festa del Lavoro,International Workers Day,True,Public
+2026-05-25,IT,Lunedì di Pentecoste,Whit Monday,False,Public
+2026-06-02,IT,Festa della Repubblica,Republic Day,True,Public
+2026-08-15,IT,Ferragosto o Assunzione,Assumption Day,True,Public
+2026-10-04,IT,San Francesco d'Assisi,St. Francis of Assisi's Day,True,Public
+2026-11-01,IT,Tutti i Santi,All Saints Day,True,Public
+2026-12-08,IT,Immacolata Concezione,Immaculate Conception,True,Public
+2026-12-25,IT,Natale,Christmas Day,True,Public
+2026-12-26,IT,Santo Stefano,St. Stephen's Day,True,Public
+2026-01-01,NL,Nieuwjaarsdag,New Year's Day,True,Public
+2026-04-03,NL,Goede Vrijdag,Good Friday,True,"School,Authorities,Observance"
+2026-04-05,NL,Eerste Paasdag,Easter Sunday,True,Public
+2026-04-06,NL,Tweede Paasdag,Easter Monday,True,Public
+2026-04-27,NL,Koningsdag,King's Day,True,Public
+2026-05-05,NL,Bevrijdingsdag,Liberation Day,True,"School,Authorities"
+2026-05-14,NL,Hemelvaartsdag,Ascension Day,True,Public
+2026-05-24,NL,Eerste Pinksterdag,Pentecost,True,Public
+2026-05-25,NL,Tweede Pinksterdag,Whit Monday,True,Public
+2026-12-25,NL,Eerste Kerstdag,Christmas Day,True,Public
+2026-12-26,NL,Tweede Kerstdag,St. Stephen's Day,True,Public
+2026-01-01,SE,Nyårsdagen,New Year's Day,True,Public
+2026-01-06,SE,Trettondedag jul,Epiphany,True,Public
+2026-04-03,SE,Långfredagen,Good Friday,True,Public
+2026-04-05,SE,Påskdagen,Easter Sunday,True,Public
+2026-04-06,SE,Annandag påsk,Easter Monday,True,Public
+2026-05-01,SE,Första maj,International Workers' Day,True,Public
+2026-05-14,SE,Kristi himmelsfärdsdag,Ascension Day,True,Public
+2026-05-24,SE,Pingstdagen,Pentecost,True,Public
+2026-06-06,SE,Sveriges nationaldag,National Day of Sweden,True,Public
+2026-06-19,SE,Midsommarafton,Midsummer Eve,True,Public
+2026-06-20,SE,Midsommardagen,Midsummer Day,True,Public
+2026-10-31,SE,Alla helgons dag,All Saints' Day,True,Public
+2026-12-24,SE,Julafton,Christmas Eve,True,Public
+2026-12-25,SE,Juldagen,Christmas Day,True,Public
+2026-12-26,SE,Annandag jul,St. Stephen's Day,True,Public
+2026-12-31,SE,Nyårsafton,New Year's Eve,True,Public
+2026-01-01,JP,元日,New Year's Day,True,Public
+2026-01-12,JP,成人の日,Coming of Age Day,True,Public
+2026-02-11,JP,建国記念の日,Foundation Day,True,Public
+2026-02-23,JP,天皇誕生日,The Emperor's Birthday,True,Public
+2026-03-20,JP,春分の日,Vernal Equinox Day,True,Public
+2026-04-29,JP,昭和の日,Shōwa Day,True,Public
+2026-05-06,JP,憲法記念日,Constitution Memorial Day,True,Public
+2026-05-04,JP,みどりの日,Greenery Day,True,Public
+2026-05-05,JP,こどもの日,Children's Day,True,Public
+2026-07-20,JP,海の日,Marine Day,True,Public
+2026-08-11,JP,山の日,Mountain Day,True,Public
+2026-09-21,JP,敬老の日,Respect for the Aged Day,True,Public
+2026-09-23,JP,秋分の日,Autumnal Equinox Day,True,Public
+2026-10-12,JP,スポーツの日,Sports Day,True,Public
+2026-11-03,JP,文化の日,Culture Day,True,Public
+2026-11-23,JP,勤労感謝の日,Labour Thanksgiving Day,True,Public
+2026-01-01,AU,New Year's Day,New Year's Day,True,Public
+2026-01-26,AU,Australia Day,Australia Day,True,Public
+2026-03-02,AU,Labour Day,Labour Day,False,Public
+2026-03-09,AU,Canberra Day,Canberra Day,False,Public
+2026-03-09,AU,Adelaide Cup Day,Adelaide Cup Day,False,Public
+2026-03-09,AU,Eight Hours Day,Eight Hours Day,False,Public
+2026-03-09,AU,Labour Day,Labour Day,False,Public
+2026-04-03,AU,Good Friday,Good Friday,True,Public
+2026-04-04,AU,Easter Eve,Holy Saturday,False,Public
+2026-04-05,AU,Easter Sunday,Easter Sunday,False,Public
+2026-04-06,AU,Easter Monday,Easter Monday,True,Public
+2026-04-25,AU,Anzac Day,Anzac Day,False,Public
+2026-04-27,AU,Anzac Day,Anzac Day,False,Public
+2026-04-25,AU,Anzac Day,Anzac Day,False,Public
+2026-05-04,AU,May Day,May Day,False,Public
+2026-05-04,AU,Labour Day,Labour Day,False,Public
+2026-06-01,AU,Reconciliation Day,Reconciliation Day,False,Public
+2026-06-01,AU,Western Australia Day,Western Australia Day,False,Public
+2026-06-08,AU,King's Birthday,King's Birthday,False,Public
+2026-08-03,AU,Picnic Day,Picnic Day,False,Public
+2026-09-25,AU,Friday before AFL Grand Final,Friday before AFL Grand Final,False,Public
+2026-09-28,AU,King's Birthday,King's Birthday,False,Public
+2026-10-05,AU,Labour Day,Labour Day,False,Public
+2026-10-05,AU,King's Birthday,King's Birthday,False,Public
+2026-11-03,AU,Melbourne Cup,Melbourne Cup,False,Public
+2026-12-25,AU,Christmas Day,Christmas Day,True,Public
+2026-12-28,AU,Boxing Day,St. Stephen's Day,True,Public
+2026-01-01,SG,New Year's Day,New Year's Day,True,Public
+2026-02-17,SG,Chinese New Year,Chinese New Year,True,Public
+2026-02-18,SG,Chinese New Year,Chinese New Year,True,Public
+2026-03-21,SG,Hari Raya Puasa,Hari Raya Puasa,True,Public
+2026-04-03,SG,Good Friday,Good Friday,True,Public
+2026-05-01,SG,Labour Day,Labour Day,True,Public
+2026-05-27,SG,Hari Raya Haji,Hari Raya Haji,True,Public
+2026-06-01,SG,Vesak Day,Vesak Day,True,Public
+2026-08-10,SG,National Day,National Day,True,Public
+2026-11-09,SG,Deepavali,Deepavali,True,Public
+2026-12-25,SG,Christmas Day,Christmas Day,True,Public
+2026-01-01,KR,새해,New Year's Day,True,Public
+2026-02-16,KR,설날,Lunar New Year,True,Public
+2026-02-17,KR,설날,Lunar New Year,True,Public
+2026-02-18,KR,설날,Lunar New Year,True,Public
+2026-03-02,KR,3·1절,Independence Movement Day,True,Public
+2026-05-01,KR,노동절,Labour Day,True,Public
+2026-05-05,KR,어린이날,Children's Day,True,Public
+2026-05-25,KR,부처님 오신 날,Buddha's Birthday,True,Public
+2026-06-03,KR,지방 선거일,Local Election Day,True,Public
+2026-06-06,KR,현충일,Memorial Day,True,Public
+2026-07-17,KR,제헌절,Constitution Day,True,Public
+2026-08-17,KR,광복절,Liberation Day,True,Public
+2026-09-24,KR,추석,Chuseok,True,Public
+2026-09-25,KR,추석,Chuseok,True,Public
+2026-09-26,KR,추석,Chuseok,True,Public
+2026-10-05,KR,개천절,National Foundation Day,True,Public
+2026-10-09,KR,한글날,Hangul Day,True,Public
+2026-12-25,KR,크리스마스,Christmas Day,True,Public
+2026-01-01,BR,Confraternização Universal,New Year's Day,True,Public
+2026-02-16,BR,Carnaval,Carnival,True,"Bank,Optional"
+2026-02-17,BR,Carnaval,Carnival,True,"Bank,Optional"
+2026-04-03,BR,Sexta-feira Santa,Good Friday,True,Public
+2026-04-05,BR,Domingo de Páscoa,Easter Sunday,True,Public
+2026-04-21,BR,Dia de Tiradentes,Tiradentes,True,Public
+2026-05-01,BR,Dia do Trabalhador,Labour Day,True,Public
+2026-06-04,BR,Corpus Christi,Corpus Christi,True,Public
+2026-07-09,BR,Revolução Constitucionalista de 1932,Constitutionalist Revolution of 1932,False,Public
+2026-09-07,BR,Dia da Independência,Independence Day,True,Public
+2026-10-12,BR,Nossa Senhora Aparecida,Our Lady of Aparecida,True,Public
+2026-11-02,BR,Dia de Finados,All Souls' Day,True,Public
+2026-11-15,BR,Proclamação da República,Republic Proclamation Day,True,Public
+2026-11-20,BR,Dia da Consciência Negra,Black Awareness Day,True,Public
+2026-12-25,BR,Natal,Christmas Day,True,Public
+2026-01-01,MX,Año Nuevo,New Year's Day,True,Public
+2026-02-02,MX,Día de la Constitución,Constitution Day,True,Public
+2026-03-16,MX,Natalicio de Benito Juárez,Benito Juárez's birthday,True,Public
+2026-04-02,MX,Jueves Santo,Maundy Thursday,True,"Bank,School,Authorities"
+2026-04-03,MX,Viernes Santo,Good Friday,True,"Bank,School,Authorities"
+2026-05-01,MX,Día del Trabajo,Labour Day,True,Public
+2026-09-16,MX,Día de la Independencia,Independence Day,True,Public
+2026-11-16,MX,Día de la Revolución,Revolution Day,True,Public
+2026-12-25,MX,Navidad,Christmas Day,True,Public
+2026-01-01,CL,Año Nuevo,New Year's Day,True,Public
+2026-04-03,CL,Viernes Santo,Good Friday,True,Public
+2026-04-04,CL,Sábado Santo,Holy Saturday,True,Public
+2026-05-01,CL,Día Nacional del Trabajo,Labour Day,True,Public
+2026-05-21,CL,Día de las Glorias Navales,Navy Day,True,Public
+2026-06-07,CL,Asalto y Toma del Morro de Arica,Battle of Arica,False,Public
+2026-06-21,CL,Día Nacional de los Pueblos Indígenas,National Day of Indigenous Peoples,True,Public
+2026-06-29,CL,San Pedro y San Pablo,Saint Peter and Saint Paul,True,Public
+2026-07-16,CL,Día de la Virgen del Carmen,Our Lady of Mount Carmel,True,Public
+2026-08-15,CL,Asunción de la Virgen,Assumption of Mary,True,Public
+2026-08-20,CL,Nacimiento del Prócer de la Independencia,Birth of Bernardo O'Higgins,False,Public
+2026-09-18,CL,Independencia Nacional,National holiday,True,Public
+2026-09-19,CL,Día de las Glorias del Ejército,Army Day,True,Public
+2026-10-12,CL,Encuentro de Dos Mundos,Columbus Day,True,Public
+2026-10-31,CL,Día Nacional de las Iglesias Evangélicas y Protestantes,Reformation Day,True,Public
+2026-11-01,CL,Día de Todos los Santos,All Saints Day,True,Public
+2026-12-08,CL,Inmaculada Concepción,Immaculate Conception,True,Public
+2026-12-25,CL,Navidad / Natividad del Señor,Christmas Day,True,Public

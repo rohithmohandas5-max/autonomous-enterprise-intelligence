@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: mart_monthly_kpis
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+      - name: gross_margin
+        data_tests:
+          - value_between:
+              arguments: {min_value: -1, max_value: 1}
+  - name: mart_region_monthly
+    columns:
+      - name: on_time_delivery_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_product_performance
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: return_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_customer_rfm
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: rfm_segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Champions', 'Loyal', 'New / Promising', 'Needs Attention', 'At Risk - High Value', 'At Risk', 'Hibernating']
+  - name: mart_cohort_retention
+    columns:
+      - name: retention_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_marketing_channel_monthly
+    columns:
+      - name: spend
+        data_tests: [non_negative]
+  - name: mart_campaign_performance
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+  - name: mart_inventory_health
+    columns:
+      - name: stock_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Out of stock', 'Reorder needed', 'Below reorder point (on order)', 'Overstock', 'Healthy']

@@ -1,0 +1,9 @@
+marketing_channel,channel_group,is_paid,description
+Paid Search,Paid Media,true,Search engine advertising (cost-per-click)
+Paid Social,Paid Media,true,Social network advertising
+Display,Paid Media,true,Programmatic display and banner advertising
+Affiliate,Partnerships,true,Commission-based affiliate partners
+Email,Owned Media,true,Email marketing (platform and production cost)
+Organic Search,Organic,false,Unpaid search engine traffic
+Referral,Organic,false,Customer referrals and word of mouth
+Direct,Organic,false,Direct visits to the website or app

@@ -1,0 +1,37 @@
+name: aeip
+version: "1.0.0"
+config-version: 2
+profile: aeip
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # First day of the warehouse history: customers who signed up earlier are "legacy" and are
+  # excluded from acquisition and cohort metrics because their earlier orders are out of scope.
+  history_start_date: "2022-01-01"
+  churn_inactivity_days: 90
+
+models:
+  aeip:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: analytics
+      +materialized: table
+      +grants:
+        select: ["{{ env_var('DBT_READONLY_ROLE', 'aeip_readonly') }}"]
+
+seeds:
+  aeip:
+    +schema: analytics
+    +grants:
+      select: ["{{ env_var('DBT_READONLY_ROLE', 'aeip_readonly') }}"]

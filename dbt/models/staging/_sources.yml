@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Validated, typed source data loaded by the ingestion pipeline (full refresh per run).
+    schema: raw
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 7, period: day}
+    tables:
+      - name: geography
+      - name: sales_channels
+      - name: suppliers
+      - name: products
+      - name: product_price_history
+      - name: campaigns
+      - name: marketing_spend
+      - name: customers
+      - name: orders
+      - name: order_items
+      - name: payments
+      - name: returns
+      - name: inventory_snapshots
+      - name: public_holidays

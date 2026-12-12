@@ -1,0 +1,185 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar dimension; date_key = YYYYMMDD. Holiday flags come from the public holiday API data.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+      - name: full_date
+        data_tests: [unique, not_null]
+
+  - name: dim_geography
+    columns:
+      - name: country_code
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['North America', 'Europe', 'Asia Pacific', 'Latin America']
+
+  - name: dim_channel
+    columns:
+      - name: channel_code
+        data_tests: [unique, not_null]
+
+  - name: dim_supplier
+    columns:
+      - name: supplier_id
+        data_tests: [unique, not_null]
+
+  - name: dim_marketing_channel
+    columns:
+      - name: marketing_channel
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: sku
+        data_tests: [unique, not_null]
+      - name: current_list_price
+        data_tests: [not_null, non_negative]
+      - name: supplier_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_supplier'), field: supplier_id}
+
+  - name: dim_product_price_history
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "effective_to >= effective_from"}
+    columns:
+      - name: list_price
+        data_tests: [not_null, non_negative]
+
+  - name: dim_campaign
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+      - name: marketing_channel
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_marketing_channel'), field: marketing_channel}
+
+  - name: dim_customer
+    description: Customer dimension with observed lifecycle status at the data as-of date.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: country_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_geography'), field: country_code}
+      - name: lifecycle_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['active', 'lapsed', 'churned', 'never_purchased']
+      - name: acquisition_campaign_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_campaign'), field: campaign_id}
+
+  - name: fact_sales
+    description: "Grain: one row per order line (cancelled orders retained, flagged by is_revenue_order)."
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "gross_profit = round(net_sales - cogs, 2)"}
+      - expression_is_true:
+          arguments: {expression: "net_sales <= gross_sales + 0.01"}
+      - expression_is_true:
+          arguments: {expression: "refund_amount <= net_sales + 0.01"}
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('fact_orders'), field: order_id}
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_customer'), field: customer_id}
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_product'), field: product_id}
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: quantity
+        data_tests: [not_null, non_negative]
+      - name: net_sales
+        data_tests: [not_null, non_negative]
+
+  - name: fact_orders
+    description: "Grain: one row per order."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['completed', 'shipped', 'processing', 'cancelled']
+      - name: discount_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 100}
+      - name: days_to_deliver
+        data_tests: [non_negative]
+      - name: channel_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_channel'), field: channel_code}
+
+  - name: fact_payments
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: payment_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['captured', 'voided', 'failed', 'refunded']
+      - name: amount_usd
+        data_tests: [non_negative]
+
+  - name: fact_returns
+    data_tests:
+      - expression_is_true:
+          arguments: {expression: "return_date >= order_date"}
+    columns:
+      - name: return_id
+        data_tests: [unique, not_null]
+      - name: order_item_id
+        data_tests:
+          - unique
+          - relationships:
+              arguments: {to: ref('fact_sales'), field: order_item_id}
+
+  - name: fact_marketing_spend
+    columns:
+      - name: spend_usd
+        data_tests: [not_null, non_negative]
+      - name: campaign_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_campaign'), field: campaign_id}
+
+  - name: fact_inventory_snapshots
+    columns:
+      - name: closing_units
+        data_tests: [not_null, non_negative]
+
+  - name: fact_customer_activity
+    columns:
+      - name: months_since_first_order
+        data_tests: [not_null, non_negative]
