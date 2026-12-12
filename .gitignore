@@ -58,3 +58,8 @@ Thumbs.db
 
 # dbt local user id
 dbt/.user.yml
+
+# frontend test artefacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/*.tsbuildinfo

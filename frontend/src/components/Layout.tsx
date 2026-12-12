@@ -1,0 +1,79 @@
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import clsx from "clsx";
+import { useApi } from "../api/hooks";
+import { FilterBar } from "./FilterBar";
+import { Tag } from "./Badge";
+
+export const NAV: { to: string; label: string; icon: string; filters: boolean }[] = [
+  { to: "/", label: "Executive overview", icon: "◧", filters: true },
+  { to: "/sales", label: "Sales & revenue", icon: "▤", filters: true },
+  { to: "/customers", label: "Customers & retention", icon: "◉", filters: true },
+  { to: "/products", label: "Products", icon: "▦", filters: false },
+  { to: "/marketing", label: "Marketing", icon: "◎", filters: true },
+  { to: "/operations", label: "Operations & inventory", icon: "▣", filters: true },
+  { to: "/forecasts", label: "Forecasts", icon: "↗", filters: false },
+  { to: "/churn", label: "Churn risk", icon: "◔", filters: false },
+  { to: "/anomalies", label: "Anomalies", icon: "⚑", filters: false },
+  { to: "/insights", label: "Root cause & scenarios", icon: "⌘", filters: true },
+  { to: "/analyst", label: "AI analyst & SQL", icon: "✦", filters: false },
+  { to: "/data-quality", label: "Data quality", icon: "✓", filters: false },
+  { to: "/reports", label: "Reports & exports", icon: "⎙", filters: true },
+];
+
+interface Health { status: string; database: string; warehouse_ready: boolean; ai_analyst_configured: boolean }
+
+export function Layout() {
+  const loc = useLocation();
+  const health = useApi<Health>("/health");
+  const current = NAV.find((n) => n.to === loc.pathname) ?? NAV[0];
+  return (
+    <div className="flex h-full">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-white md:flex">
+        <div className="border-b border-line px-4 py-4">
+          <p className="text-sm font-semibold leading-tight">Enterprise Intelligence</p>
+          <p className="text-[11px] text-ink-3">Analytics &amp; decision platform</p>
+        </div>
+        <nav className="flex-1 overflow-y-auto p-2" aria-label="Main">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={{ pathname: n.to, search: loc.search }} end={n.to === "/"}
+              className={({ isActive }) => clsx("mb-0.5 flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px]",
+                isActive ? "bg-brand-soft font-medium text-brand" : "text-ink-2 hover:bg-canvas")}>
+              <span aria-hidden className="w-4 text-center">{n.icon}</span>
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="border-t border-line p-3 text-[11px] text-ink-3">
+          <p className="flex items-center gap-1.5">
+            <span className={clsx("inline-block h-2 w-2 rounded-full", health.data?.status === "ok" ? "bg-good" : health.isError ? "bg-critical" : "bg-warning")} aria-hidden />
+            API {health.data ? health.data.status : health.isError ? "unreachable" : "…"}
+          </p>
+          <p className="mt-0.5">AI analyst: {health.data ? (health.data.ai_analyst_configured ? "configured" : "not configured") : "…"}</p>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 border-b border-line bg-white/95 px-5 py-2.5 backdrop-blur">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <select className="rounded-md border border-line px-2 py-1 text-xs md:hidden" value={current.to} aria-label="Navigate"
+                onChange={(e) => (window.location.href = e.target.value + loc.search)}>
+                {NAV.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}
+              </select>
+              <Tag tone="synthetic">Synthetic data</Tag>
+              <span className="hidden text-[11px] text-ink-3 lg:inline">Simulated business records for demonstration — not a real company.</span>
+            </div>
+          </div>
+          {current.filters && <div className="mt-2"><FilterBar /></div>}
+        </header>
+        <main className="flex-1 overflow-y-auto p-5">
+          {health.data && !health.data.warehouse_ready && (
+            <div role="alert" className="mb-4 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
+              The warehouse has not been built yet. Run <code>python scripts/run_pipeline.py</code> (or start the Docker stack) to load data.
+            </div>
+          )}
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

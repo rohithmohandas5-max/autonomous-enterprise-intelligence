@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --color-ink: #191919;
+  --color-ink-2: #555555;
+  --color-ink-3: #7a7a7a;
+  --color-line: #e6e8eb;
+  --color-canvas: #f6f7f9;
+  --color-brand: #1b64be;
+  --color-brand-soft: #e7f0fc;
+  --color-good: #0aac23;
+  --color-good-text: #006c10;
+  --color-warning: #fbb315;
+  --color-serious: #f18a59;
+  --color-critical: #dc3c3d;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-canvas text-ink antialiased; }
+.card { @apply bg-white rounded-xl border border-line shadow-[0_1px_2px_rgba(0,0,0,0.04)]; }
+.tabular { font-variant-numeric: tabular-nums; }
