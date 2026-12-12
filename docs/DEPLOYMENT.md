@@ -22,7 +22,7 @@ docker compose up -d --build
 | PostgreSQL | localhost:5433 | Volume `pgdata` |
 
 On first start, the backend applies migrations, creates the read-only role, and runs the full
-pipeline (about 4–5 minutes at `DATA_SCALE=1.0`; about 1 minute at `0.1`). The frontend starts
+pipeline (about 3 minutes at `DATA_SCALE=1.0` on a laptop; about 1 minute at `0.1`). The frontend starts
 once the backend is healthy. Follow progress with `docker compose logs -f backend`.
 
 Useful commands:

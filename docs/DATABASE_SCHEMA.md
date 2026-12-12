@@ -66,7 +66,7 @@ and BI.
 - Primary and foreign keys are **real PostgreSQL constraints**, added by dbt post-hooks
   (`dbt/macros/constraints.sql`); there are 31 foreign keys. A broken relationship fails the
   build.
-- 146 dbt tests: unique and not-null keys, accepted values, relationships, and 8 custom
+- 104 dbt tests: unique and not-null keys, accepted values, relationships, and 8 custom
   reconciliation tests (`dbt/tests/`). These check that `fact_sales` reconciles to `raw`, that
   order totals equal the sum of their lines, that payments cover orders, that returns stay
   within purchased quantity, that marketing spend reconciles, that monthly KPIs match the

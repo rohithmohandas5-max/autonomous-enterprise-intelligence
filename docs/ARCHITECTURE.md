@@ -34,7 +34,7 @@
 | Validation | `data_pipeline/validation` | Pandera row rules and referential-integrity checks. Failing rows go to `ops.quarantine_records` and are never silently dropped. |
 | Loading | `data_pipeline/loading` | Truncate-and-load into `raw.*` with PostgreSQL `COPY`, inside one transaction per run. |
 | Quality | `data_pipeline/quality` | Post-load checks for completeness, validity, uniqueness, consistency, freshness, volume and schema, stored in `ops.data_quality_results`. |
-| Transformation | `dbt/` | Staging views, intermediate models, the star schema and marts, plus 146 tests (generic and custom reconciliation). dbt test results are also written to `ops.data_quality_results`. |
+| Transformation | `dbt/` | Staging views, intermediate models, the star schema and marts, plus 104 tests (generic and custom reconciliation). dbt test results are also written to `ops.data_quality_results`. |
 | Orchestration | `data_pipeline/orchestration` | `pipeline.py` runs the steps and records them in `ops.pipeline_runs`. `flows.py` wraps the same steps as Prefect tasks with retries and a cron `serve` mode. |
 | Migrations | `sql/migrations` | Alembic migrations for the `raw`, `ops` and `ml` schemas. dbt owns `analytics`. |
 | Bootstrap | `data_pipeline/bootstrap.py` | Runs migrations, creates the read-only role, grants SELECT on `analytics` and `ml` only, and sets role defaults (read-only transactions, statement timeout). Idempotent. |

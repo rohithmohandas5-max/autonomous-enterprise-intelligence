@@ -28,7 +28,7 @@ The bundled data is **synthetic** (see [DATA_SOURCES.md](DATA_SOURCES.md)).
 | F1 | Reproducible multi-domain dataset | `data_pipeline/generation` (seeded, causal, injected events) |
 | F2 | Ingestion with cleaning, validation, quarantine and lineage | `data_pipeline/{ingestion,cleaning,validation,loading}`; `ops.dataset_loads`, `ops.quarantine_records` |
 | F3 | Data-quality monitoring and dashboard | `data_pipeline/quality`, dbt tests → `ops.data_quality_results`; Data Quality page |
-| F4 | Star schema with tests | `dbt/` (146 tests, real PK/FK constraints) |
+| F4 | Star schema with tests | `dbt/` (104 tests, real PK/FK constraints) |
 | F5 | Orchestration | `scripts/run_pipeline.py`; Prefect flow `data_pipeline/orchestration/flows.py` |
 | F6 | More than 20 documented KPIs | 31 KPIs (`kpi_engine.py`, [KPI_DEFINITIONS.md](KPI_DEFINITIONS.md)) |
 | F7 | More than 40 SQL analyses | 47 (`sql/analytics`, [SQL_ANALYTICS_CATALOG.md](SQL_ANALYTICS_CATALOG.md)) |
@@ -52,7 +52,7 @@ The bundled data is **synthetic** (see [DATA_SOURCES.md](DATA_SOURCES.md)).
 - **Honesty:** the synthetic classification is shown everywhere; predictions and scenarios are
   labelled; there are no hardcoded dashboard figures; AI answers carry evidence and a grounding
   status.
-- **Performance:** full pipeline at scale 1.0 in about 4–5 minutes on a laptop; dashboard
+- **Performance:** full pipeline at scale 1.0 in about 3 minutes on a laptop; dashboard
   endpoints typically under 1 s.
 - **Reproducibility:** seeded data and pinned dependencies; the whole stack runs with one command.
 - **Accessibility:** a validated colour-blind-safe palette, icon and label with every status

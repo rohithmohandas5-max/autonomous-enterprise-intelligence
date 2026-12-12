@@ -83,7 +83,7 @@ the model is malicious or the prompt is subverted.
 | `…::test_analyst_repairs_after_guard_rejection_and_grounds_answer` | One repair attempt after a rejection; the final answer is grounded |
 | `…::test_analyst_flags_invented_numbers` | A narrative with numbers not in the result is flagged |
 | `…::test_analyst_unanswerable_and_persistent_failure` | Unanswerable questions and repeated failures are reported honestly |
-| Playwright `workbench rejects destructive SQL` | The UI shows the rejection reason |
+| Playwright `SQL workbench runs safe SQL and rejects unsafe SQL` | The UI shows the rejection reason |
 | CI stack job | `DROP TABLE` sent to `/ai/sql` through nginx returns `rejected` |
 
 Integration tests use a scripted provider, so they run in CI without a key. The Gemini REST

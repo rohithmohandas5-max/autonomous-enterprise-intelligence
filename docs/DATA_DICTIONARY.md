@@ -516,7 +516,7 @@ KPIs by region and month. (~192 rows)
 
 ### `ml.anomalies`
 
-Detected anomalies with expected range, evidence and hypotheses. (~60 rows)
+Detected anomalies with expected range, evidence and hypotheses. (~120 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -541,7 +541,7 @@ Detected anomalies with expected range, evidence and hypotheses. (~60 rows)
 
 ### `ml.churn_scores`
 
-Per-customer churn probability, risk tier and descriptive signals. PREDICTIONS. (~26,620 rows)
+Per-customer churn probability, risk tier and descriptive signals. PREDICTIONS. (~39,930 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -557,7 +557,7 @@ Per-customer churn probability, risk tier and descriptive signals. PREDICTIONS. 
 
 ### `ml.forecast_points`
 
-Backtest and forecast points with 80/95% intervals for the selected forecasting model. PREDICTIONS. (~1,800 rows)
+Backtest and forecast points with 80/95% intervals for the selected forecasting model. PREDICTIONS. (~2,700 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -575,7 +575,7 @@ Backtest and forecast points with 80/95% intervals for the selected forecasting 
 
 ### `ml.model_runs`
 
-Registry of trained/evaluated models (one row per candidate per refresh) with metrics; is_selected marks the model in use. (~47 rows)
+Registry of trained/evaluated models (one row per candidate per refresh) with metrics; is_selected marks the model in use. (~71 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -595,7 +595,7 @@ Registry of trained/evaluated models (one row per candidate per refresh) with me
 
 ### `ops.ai_query_log`
 
-Audit log of AI analyst questions and SQL workbench queries (validated SQL, status, latency). (~12 rows)
+Audit log of AI analyst questions and SQL workbench queries (validated SQL, status, latency). (~20 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -613,7 +613,7 @@ Audit log of AI analyst questions and SQL workbench queries (validated SQL, stat
 
 ### `ops.data_quality_results`
 
-Data quality check results (pipeline checks and dbt tests). (~52 rows)
+Data quality check results (pipeline checks and dbt tests). (~222 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -634,7 +634,7 @@ Data quality check results (pipeline checks and dbt tests). (~52 rows)
 
 ### `ops.dataset_loads`
 
-Per-dataset ingestion statistics, checksum and schema hash per run. (~14 rows)
+Per-dataset ingestion statistics, checksum and schema hash per run. (~28 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -661,7 +661,7 @@ Per-dataset ingestion statistics, checksum and schema hash per run. (~14 rows)
 
 ### `ops.kpi_snapshots`
 
-KPI values captured by each pipeline run for trend tracking. (~93 rows)
+KPI values captured by each pipeline run for trend tracking. (~124 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -675,7 +675,7 @@ KPI values captured by each pipeline run for trend tracking. (~93 rows)
 
 ### `ops.pipeline_runs`
 
-One row per pipeline run with per-step status and timings. (~5 rows)
+One row per pipeline run with per-step status and timings. (~6 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -691,7 +691,7 @@ One row per pipeline run with per-step status and timings. (~5 rows)
 
 ### `ops.quarantine_records`
 
-Sample of rejected rows (<= 500 per rule per run) with rule and reason. (~484 rows)
+Sample of rejected rows (<= 500 per rule per run) with rule and reason. (~968 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -705,7 +705,7 @@ Sample of rejected rows (<= 500 per rule per run) with rule and reason. (~484 ro
 
 ### `ops.report_runs`
 
-Generated report files. (~14 rows)
+Generated report files. (~21 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|

@@ -18,7 +18,7 @@ ruff check backend data_pipeline scripts sql tests       # lint (rules in pyproj
 pytest -m "not integration" -q                           # unit tests
 POSTGRES_DB=aeip_test DATA_SCALE=0.1 python scripts/run_pipeline.py   # build the test warehouse
 POSTGRES_DB=aeip_test pytest -m integration -q           # API, security and KPI integration tests
-cd dbt && dbt build                                      # models + 146 tests (the pipeline also does this)
+cd dbt && dbt build                                      # models + 104 tests (the pipeline also does this)
 cd frontend && npx tsc -b && npm test && npx vite build  # type check, Vitest, build
 cd frontend && npx playwright test                       # E2E against a running stack (E2E_BASE_URL)
 ```

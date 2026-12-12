@@ -63,7 +63,7 @@ export default function DataQuality() {
                   { key: "dimension", label: "Dimension" },
                   { key: "dataset", label: "Dataset" },
                   { key: "observed_value", label: "Observed", align: "right", render: (r) => fmtPrecise(r.observed_value) },
-                  { key: "threshold", label: "Threshold", align: "right", render: (r) => fmtPrecise(r.threshold) },
+                  { key: "threshold", label: "Threshold", render: (r) => <span className="whitespace-nowrap text-ink-2">{r.threshold == null || r.threshold === "" ? "—" : String(r.threshold)}</span> },
                   { key: "failing_rows", label: "Failing rows", align: "right", render: (r) => fmtInt(r.failing_rows) },
                   { key: "source", label: "Source" },
                 ]} />
