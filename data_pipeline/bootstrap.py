@@ -39,8 +39,15 @@ def ensure_roles_and_grants(engine: Engine, settings: Settings) -> None:
             conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
         exists = conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": ro}).scalar()
         pw = settings.readonly_db_password.get_secret_value().replace("'", "''")
-        verb = "ALTER" if exists else "CREATE"
-        conn.execute(text(f"{verb} ROLE {ro} WITH LOGIN PASSWORD '{pw}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"))
+        if exists:
+            # A non-superuser owner may not mention privileged attributes in ALTER ROLE (PostgreSQL 16+),
+            # so only refresh login/password and verify the attributes instead.
+            conn.execute(text(f"ALTER ROLE {ro} WITH LOGIN PASSWORD '{pw}'"))
+            if conn.execute(text("""SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication
+                                    FROM pg_roles WHERE rolname = :r"""), {"r": ro}).scalar():
+                raise RuntimeError(f"Role {ro} has elevated attributes; refusing to use it as the read-only role")
+        else:
+            conn.execute(text(f"CREATE ROLE {ro} WITH LOGIN PASSWORD '{pw}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"))
         db = settings.postgres_db
         conn.execute(text(f'REVOKE ALL ON DATABASE "{db}" FROM PUBLIC'))
         conn.execute(text(f'GRANT CONNECT ON DATABASE "{db}" TO {ro}'))

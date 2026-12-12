@@ -37,6 +37,7 @@ def main() -> int:
     parser.add_argument("--steps", nargs="+", choices=ALL_STEPS, default=None)
     parser.add_argument("--if-empty", action="store_true", help="skip when the warehouse already has data")
     parser.add_argument("--skip-bootstrap", action="store_true")
+    parser.add_argument("--bootstrap-only", action="store_true", help="apply migrations and roles, then exit")
     parser.add_argument("--trigger", default="cli")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -44,6 +45,9 @@ def main() -> int:
     engine = get_engine()
     if not args.skip_bootstrap:
         bootstrap(engine, settings)
+    if args.bootstrap_only:
+        print("Bootstrap complete.")
+        return 0
     if args.if_empty and warehouse_populated(engine):
         print("Warehouse already populated; skipping pipeline run.")
         return 0

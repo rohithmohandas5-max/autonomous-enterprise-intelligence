@@ -754,7 +754,7 @@ class SyntheticEnterpriseGenerator:
         valid_items = np.flatnonzero(~items.order_id.isin(bad_orders).to_numpy())
         returned = set(t["returns"].order_item_id)
         candidates = np.array([i for i in valid_items if items.order_item_id.iat[i] not in returned])
-        pick = rng.choice(candidates, int(len(items) * 0.0006), replace=False)
+        pick = rng.choice(candidates, max(2, int(len(items) * 0.0006)), replace=False)
         neg, nul = pick[: len(pick) // 2], pick[len(pick) // 2:]
         items["quantity"] = items.quantity.astype(object)
         items["unit_price"] = items.unit_price.astype(object)

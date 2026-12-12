@@ -1,0 +1,23 @@
+# Pinned to the versions the platform was built and tested with (Python 3.12).
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+alembic==1.20.1
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+statsmodels==0.15.0
+scikit-learn==1.10.0
+pandera==0.36.0
+sqlglot==30.40.0
+httpx==0.29.0
+fpdf2==2.9.0
+matplotlib==3.11.2
+joblib==1.6.0
+python-dotenv==1.2.4
+dbt-core==1.12.8
+dbt-postgres==1.11.0
+prefect==3.9.8

@@ -1,0 +1,61 @@
+# Local stack: PostgreSQL + API/pipeline + web UI.
+# First: cp .env.example .env  and set POSTGRES_PASSWORD / READONLY_DB_PASSWORD.
+name: aeip
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aeip}
+      POSTGRES_USER: ${POSTGRES_USER:-aeip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_EXPOSED_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      RUN_PIPELINE_ON_START: ${RUN_PIPELINE_ON_START:-true}
+      USE_HOLIDAY_API: ${USE_HOLIDAY_API:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - reports:/app/data/reports
+      - models:/app/models
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 1200s
+      retries: 10
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  reports:
+  models:
