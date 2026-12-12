@@ -57,6 +57,7 @@ def _insert_run(conn, family: str, name: str, cutoff, params: dict, metrics: dic
 
 
 def refresh_forecasts(engine: Engine, settings: Settings) -> dict:
+    batch = str(uuid4())
     holidays = load_holiday_counts(engine)
     out = {}
     targets = [("overall", load_daily_series(engine, "net_sales"))]
@@ -72,7 +73,8 @@ def refresh_forecasts(engine: Engine, settings: Settings) -> dict:
                 for name, summ in res["summary"].items():
                     rid = _insert_run(
                         conn, "forecasting", name, series.index[-1].date(),
-                        {"series": metric, "horizon_days": forecasting.HORIZON, "folds": forecasting.N_FOLDS},
+                        {"series": metric, "horizon_days": forecasting.HORIZON, "folds": forecasting.N_FOLDS,
+                         "refresh_id": batch},
                         {k: v for k, v in summ.items() if k != "folds"}, {"folds": summ["folds"]},
                         selected=name == res["selected"],
                         notes=f"best baseline: {res['best_baseline']}; MAPE improvement of selected vs best baseline: "
@@ -104,6 +106,7 @@ def refresh_churn(engine: Engine, settings: Settings) -> dict:
     artifact = settings.model_dir / "churn" / "churn_model.joblib"
     joblib.dump({"model": res["model"], "threshold": res["threshold"], "features": churn.FEATURES}, artifact)
     scores = churn.score_customers(data, res["model"], res["threshold"])
+    batch = str(uuid4())
     with engine.begin() as conn:
         conn.execute(text("UPDATE ml.model_runs SET is_selected = false WHERE model_family = 'churn'"))
         selected_id = None
@@ -112,7 +115,7 @@ def refresh_churn(engine: Engine, settings: Settings) -> dict:
             rid = _insert_run(
                 conn, "churn", name, data.as_of.date(),
                 {"definition": res["definition"], "cutoffs": res["cutoffs"], "rows": res["rows"],
-                 "label_window_days": churn.LABEL_WINDOW_DAYS},
+                 "label_window_days": churn.LABEL_WINDOW_DAYS, "refresh_id": batch},
                 r["test"], {"validation": r["validation"], "test": r["test"],
                             "feature_importance": res["feature_importance"] if is_sel else None},
                 selected=is_sel, artifact=str(artifact.relative_to(settings.model_dir.parent)) if is_sel else None)
