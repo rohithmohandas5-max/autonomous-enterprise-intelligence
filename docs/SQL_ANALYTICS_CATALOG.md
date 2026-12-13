@@ -71,7 +71,7 @@
 
 | ID | Title | Business question | Techniques |
 |---|---|---|---|
-| `prod_cross_sell_pairs` | Category pairs most often bought together | Which categories are purchased in the same basket (cross-sell and bundling opportunities)? | self-join, DISTINCT pairs, lift calculation with subqueries |
+| `prod_cross_sell_pairs` | Category pairs most often bought together | Which categories are purchased in the same basket (cross-sell and bundling opportunities)? | self-join restricted to multi-category baskets, DISTINCT pairs, lift calculation, C-collation keys for fast joins |
 | `prod_growth_movers` | Biggest product gainers and decliners (last 12 months vs prior 12) | Which products are gaining or losing the most revenue year over year? | conditional aggregation, ranking in both directions, UNION ALL |
 | `prod_pareto` | Product revenue Pareto (80/20) analysis | What share of products generates 80% of revenue? | running sum window, CASE classification |
 | `prod_price_change_response` | Annual list-price changes versus unit demand by category | How did unit demand move when list prices were raised at each annual price update? | join to SCD-style price history, LAG, aggregation (descriptive, not causal) |
@@ -81,7 +81,7 @@
 
 | ID | Title | Business question | Techniques |
 |---|---|---|---|
-| `prof_category_margin_trend` | Gross margin by category and year | Is margin eroding in any category as costs rise? | conditional aggregation pivot by year, ratio of sums |
+| `prof_category_margin_trend` | Gross margin by category and year | Is margin eroding in any category as costs rise? | CTE, conditional aggregation pivot by year relative to the latest year, ratio of sums |
 | `prof_channel_profitability` | Profitability by sales channel (trailing 12 months) | Which sales channels are most profitable after refunds? | dimension join, CTE, ratio of sums |
 | `prof_discount_margin_by_segment` | Margin by discount depth and customer segment | Which segments' margins are most exposed to discounting? | CASE banding, multi-level GROUP BY, ratio of sums |
 | `prof_margin_erosion_products` | Products whose list-price margin fell the most since the first price list | Where have cost increases outpaced price increases? | FIRST_VALUE / LAST_VALUE windows over price history (SCD-style dimension) |
@@ -104,4 +104,4 @@
 | `rev_monthly_growth` | Monthly net sales with MoM, YoY growth and 3-month moving average | How are net sales trending, and is growth accelerating once seasonality is controlled for? | CTE, window functions (LAG, moving AVG) |
 | `rev_quarterly_category_share` | Quarterly net sales by category and share of quarter | Which categories drive each quarter's revenue, and how is the mix shifting? | CTE, window aggregate (SUM OVER PARTITION) |
 | `rev_weekday_pattern` | Average daily net sales by day of week | Which days of the week generate the most revenue (useful for staffing and promotion timing)? | CTE, join to date dimension, aggregation |
-| `rev_ytd_running_total` | Year-to-date cumulative net sales compared across years | Is this year tracking ahead of previous years at the same point in the calendar? | CTE, running total (SUM OVER ORDER BY), conditional aggregation |
+| `rev_ytd_running_total` | Year-to-date cumulative net sales compared across years | Is the latest year tracking ahead of the three previous years at the same point in the calendar? | CTE, running total (SUM OVER ORDER BY), conditional aggregation relative to the latest year |

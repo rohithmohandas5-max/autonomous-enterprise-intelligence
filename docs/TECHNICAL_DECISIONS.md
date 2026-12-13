@@ -85,3 +85,43 @@ chart/table toggle.
 ### TD-15 Pinned dependencies
 **Decision:** `requirements*.txt` pin the exact versions that were tested; `pyproject.toml` keeps
 compatible ranges for library-style installs.
+
+### TD-16 Synthetic history anchored to a reference date
+**Context:** With a fixed 2022–2025 history, the "future" forecast was already in the past by late 2026.
+**Decision:** `DATA_END_DATE` (default: the day the pipeline runs) and `DATA_HISTORY_YEARS` (4) set the
+window. Injected events are month-day templates placed in the last complete event year, and dbt
+receives the history start from the generation manifest. Tests and CI pin the date.
+**Consequences:** Dashboards, comparisons and forecasts stay current. A rebuild on another day produces
+different (still deterministic) data, so pin `DATA_END_DATE` when byte-identical rebuilds matter.
+
+### TD-17 One AI request per question; the summary is computed, not generated
+**Context:** The free tier of the AEIP AI Studio project allows a few hundred requests a day. The old flow
+used two or three requests per question and asked the model to restate numbers.
+**Decision:** The model only proposes SQL (with a short approach). The answer is a deterministic summary
+of the returned rows. An AI-written interpretation is a separate request, made only when the user clicks
+*Explain with AI*, and its numbers are checked by the grounding check.
+**Consequences:** About half the requests or fewer, and no model-invented numbers in the default answer.
+The default prose is plainer than an LLM narrative.
+
+### TD-18 AI budget, cooldown and cache stored in PostgreSQL
+**Decision:** Per-minute and per-day ceilings (10 / 400 by default, below the observed 15 RPM / 500 RPD)
+are checked and reserved in one transaction under an advisory lock. A 429 stores `retry_after_at`
+(from `retryDelay`/`Retry-After`; until midnight Pacific for daily quotas), and nothing is retried in a
+loop. Answers are cached under a key that includes the warehouse build, and every dbt build clears the
+cache.
+**Consequences:** Limits hold across restarts and several API workers. The counters are AEIP's own:
+Google offers no API for the remaining quota, so the UI says so explicitly.
+
+### TD-19 Model `gemini-3.5-flash-lite`
+**Decision:** The exact identifier was verified with `models.list` for the configured key (it supports
+`generateContent` on `v1beta`). It has the highest observed free-tier daily allowance (500 RPD) among the
+project's available models. Temperature is not overridden, following the Gemini 3 guidance.
+**Consequences:** Model changes stay a configuration change (`GEMINI_MODEL`). Other models listed for the
+project have 20 RPD or none, so they are not used as automatic fallbacks.
+
+### TD-20 Three-state health; AI is not part of it
+**Decision:** `/health` reports `ok` / `degraded` (database up but warehouse missing, empty or last run
+failed) / `unavailable` (database unreachable), with machine-readable reasons. The UI polls it and
+words its banner by reason. AI configuration is reported separately and never changes the status.
+**Consequences:** A stopped database is no longer mistaken for an unbuilt warehouse. The endpoint
+always answers 200 because it doubles as the container liveness probe.

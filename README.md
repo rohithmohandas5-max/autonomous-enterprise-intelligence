@@ -7,6 +7,8 @@ every number traces back to a governed warehouse.
 > **Data notice:** all business data in this repository is **synthetic**, generated
 > deterministically by `data_pipeline/generation`. Public-holiday calendars are real
 > (Nager.Date). No figure describes a real company. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+> The history covers about four years ending at a reference date (`DATA_END_DATE`, by default the day
+> the pipeline runs). The current build covers 2023-01-01 → 2026-12-14, with forecasts to 2027-03-14.
 
 ![Executive overview](docs/screenshots/overview.png)
 
@@ -18,16 +20,16 @@ every number traces back to a governed warehouse.
 | **Warehouse** | dbt star schema (7 facts, 9 dimensions, 9 marts) with real PK/FK constraints and 104 tests, including cross-layer reconciliation. |
 | **KPI engine** | 31 documented KPIs with previous-period and year-over-year comparison. Filter-aware: a KPI never silently ignores a filter. |
 | **SQL analytics** | 47 documented analyses (cohorts, RFM, retention, Pareto, basket, funnel, inventory, geography, …), run read-only and exportable. |
-| **Forecasting** | Four candidates, two of them seasonal-naive baselines, evaluated with a rolling-origin backtest. The selected model has MAPE 0.119 vs 0.168 for the best baseline, with calibrated intervals. |
-| **Churn** | Explicit 90-day inactivity label, point-in-time features, out-of-time test. ROC-AUC 0.836 vs 0.726 for a recency baseline; leakage is tested. |
+| **Forecasting** | Four candidates, two of them seasonal-naive baselines, evaluated with a rolling-origin backtest. The selected model has MAPE 0.109 vs 0.152 for the best baseline, with 80%/95% interval coverage of 0.82/0.97. The 90-day forecast starts the day after the latest data. |
+| **Churn** | Explicit 90-day inactivity label, point-in-time features, out-of-time test. ROC-AUC 0.836 vs 0.725 for a recency baseline; leakage is tested. |
 | **Anomalies** | Seasonality-adjusted robust residuals merged into episodes, plus binomial tests for return rates. Each anomaly carries evidence and hypotheses. All four injected events that are visible in the data are recovered. |
 | **Root-cause analysis** | Volume × AOV decomposition, contributions across 7 dimensions, and supporting signals labelled as hypotheses. |
 | **Scenarios** | Pricing elasticity, marketing response curves, demand stress and retention, all labelled **HYPOTHETICAL** with assumptions. |
-| **AI analyst** | Gemini behind a provider interface. SQLGlot AST guard, a read-only database role, a read-only transaction, a timeout and a row cap. Answers carry the SQL, the rows and a grounding check. Without a key it says it is not configured; it never fabricates. |
+| **AI analyst** | Gemini (`gemini-3.5-flash-lite`) behind a provider interface. **One request per question**: the model writes SQL, and the answer is computed from the rows by the application. An AI explanation is an explicit, optional second request. SQLGlot AST guard, a read-only role and transaction, a timeout and a row cap. AEIP-side request budget (10/min, 400/day), 429 cooldowns, an answer cache per warehouse build, and a usage panel with provider-reported tokens. Without a key it says it is not configured; it never fabricates. |
 | **Reports** | Six report types as PDF and CSV, plus CSV export for every dataset and SQL analysis. |
 | **Dashboard** | React + TypeScript, 13 pages, URL-synced filters, drill-downs, loading/error/empty states, chart/table toggle, colour-blind-safe palette. |
 | **BI** | Power BI DAX measures, Power Query M and a CSV export script. |
-| **Engineering** | FastAPI (38 endpoints), Prefect flow, Docker Compose, GitHub Actions (lint, unit, pipeline, integration, frontend, stack + E2E). |
+| **Engineering** | FastAPI (40 endpoints, three-state health), Prefect flow, Docker Compose, GitHub Actions (lint, unit, pipeline, integration, frontend, stack + E2E). |
 
 ## Screenshots
 
@@ -48,6 +50,8 @@ docker compose up -d --build
 Open http://localhost:8080. The API is at http://localhost:8000/docs. The first start builds
 the warehouse, which takes about 3 minutes at full scale; set `DATA_SCALE=0.1` in `.env` for
 a 1-minute demo. For local development without Docker, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+On Windows, `scripts\start-local.ps1` and `scripts\stop-local.ps1` start and stop PostgreSQL, the API
+and the frontend.
 
 ## Architecture
 
@@ -95,6 +99,7 @@ docs/            documentation (below)
 | [DEPLOYMENT](docs/DEPLOYMENT.md) | Docker, local setup, configuration, production checklist |
 | [CONTRIBUTING](docs/CONTRIBUTING.md) | Workflow and conventions |
 | [PROJECT_STATUS](docs/PROJECT_STATUS.md) · [TASKS](docs/TASKS.md) · [IMPLEMENTATION_ROADMAP](docs/IMPLEMENTATION_ROADMAP.md) · [HANDOFF](docs/HANDOFF.md) | Status and continuity |
+| [docs/FINAL_PROJECT_AUDIT.md](docs/FINAL_PROJECT_AUDIT.md) | Audit findings and remediation for the v1.0 release |
 | [powerbi/README](powerbi/README.md) | Rebuilding the dashboards in Power BI |
 
 ## Limitations
@@ -102,8 +107,11 @@ docs/            documentation (below)
 - The data is synthetic. Model metrics are optimistic compared with real data.
 - There is no user authentication in v1; put the app behind an authenticating proxy before
   exposing it.
-- The Gemini integration is implemented and covered by tests with a scripted provider. It has
-  not been exercised against the live API in this repository's test runs.
+- The Gemini integration was verified with one controlled live request (see
+  [docs/TEST_REPORT.md](docs/TEST_REPORT.md)); automated tests use mocked providers. The usage figures
+  are AEIP's own accounting, not Google's remaining quota.
+- The local Windows development cluster uses `trust` authentication (see DEPLOYMENT.md).
+- Docker was not available on the development machine; the Compose stack is verified in CI only.
 
 ## Licence
 

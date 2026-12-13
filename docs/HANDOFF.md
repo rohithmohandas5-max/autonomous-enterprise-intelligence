@@ -4,23 +4,30 @@ Everything needed to pick up this project.
 
 ## State
 
-- Version 1.0.0 on `main`. All planned v1 scope is implemented. CI is green: lint, unit tests,
-  full pipeline, integration tests, frontend, and the Docker stack with E2E tests.
-- Status per area: [PROJECT_STATUS.md](PROJECT_STATUS.md). Results:
-  [TEST_REPORT.md](TEST_REPORT.md). Backlog: [TASKS.md](TASKS.md).
+- Version 1.0.0 on `main`. All v1 scope is implemented and verified locally (see
+  [TEST_REPORT.md](TEST_REPORT.md)). Audit and remediation: [FINAL_PROJECT_AUDIT.md](FINAL_PROJECT_AUDIT.md).
+- Warehouse `aeip` rebuilt on 2026-12-14 (history 2023-01-01 → 2026-12-14, forecast to 2027-03-14).
+  A verified pre-change backup is in `D:\AEIP_Backups` (see `BACKUP_MANIFEST.txt` there).
+- Gemini `gemini-3.5-flash-lite` verified with one live request; AEIP budget 10/min, 400/day.
+- Status per area: [PROJECT_STATUS.md](PROJECT_STATUS.md). Backlog: [TASKS.md](TASKS.md).
 
 ## Run it
 
+- **Windows, daily use:** `powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1`, then open
+  http://127.0.0.1:5173 (API docs at http://127.0.0.1:8000/docs). Stop with `scripts\stop-local.ps1`.
+  Exact manual commands: [DEPLOYMENT.md](DEPLOYMENT.md#windows-powershell-daily-start-and-stop).
 - **Docker:** `cp .env.example .env` (set the two passwords), then `docker compose up -d --build`,
   then open http://localhost:8080.
-- **Local:** see [DEPLOYMENT.md](DEPLOYMENT.md#option-2-local-development). Use
-  `python scripts/run_pipeline.py` to bootstrap and build everything.
+- **Refresh data to today:** `python scripts/run_pipeline.py` (about 6 minutes at scale 1.0). Pin
+  `DATA_END_DATE` in `.env` for a fixed timeline.
+- **Model figures:** `python scripts/model_report.py`.
 
 ## Where things live
 
 | You want to… | Go to |
 |---|---|
-| Change the data or add an event | `data_pipeline/generation/synthetic.py` (`SCENARIO_EVENTS`) |
+| Change the data or add an event | `data_pipeline/generation/synthetic.py` (`SCENARIO_EVENT_TEMPLATES`, placed by `GeneratorConfig.event_year`) |
+| Change AI limits, cache or usage accounting | `backend/app/ai/usage.py`; settings `AI_*` in `.env` |
 | Add a source dataset | `data_pipeline/specs.py`, `validation/schemas.py`, a migration in `sql/migrations`, a staging model in dbt |
 | Add a KPI | `backend/app/analytics/kpi_engine.py` → test → `scripts/generate_docs.py` → `powerbi/measures.dax` |
 | Add a SQL analysis | `sql/analytics/<category>/NN_name.sql` with a metadata header |
@@ -43,9 +50,14 @@ Everything needed to pick up this project.
 - The model refresh tags candidates with `params.refresh_id`. The API reads only the latest
   batch, so failed partial refreshes never mix with good ones.
 
+- The AI budget counts rows in `ops.ai_usage`. Tests that touch it must delete their own rows (see the
+  `isolation` fixture), or they consume the real daily budget or leave a cooldown behind.
+- `/health` always returns HTTP 200 (it is the container liveness probe); read `status` and `reasons`.
+- Run integration tests against `POSTGRES_DB=aeip_test` (build it first with the same command plus that
+  variable) so the main database's logs stay clean.
+
 ## Next steps (suggested)
 
-1. Configure `GEMINI_API_KEY` in a safe environment, run a few `/ai/ask` questions, and add the
-   results to TEST_REPORT.
-2. Put the app behind an authenticating reverse proxy before any shared deployment.
+1. Put the app behind an authenticating reverse proxy before any shared deployment.
+2. Verify the Docker stack on a machine with Docker (CI already does).
 3. Items in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) "Possible next steps".

@@ -43,7 +43,7 @@ Sales channels (web, app, marketplace, retail). Grain: channel. (~4 rows)
 
 ### `analytics.dim_customer`
 
-Customers with acquisition attributes, lifetime metrics and lifecycle status as of the last order date. Grain: customer. (~30,293 rows)
+Customers with acquisition attributes, lifetime metrics and lifecycle status as of the last order date. Grain: customer. (~29,793 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -57,7 +57,7 @@ Customers with acquisition attributes, lifetime metrics and lifecycle status as 
 | `acquisition_channel` | character varying | yes | Last-touch marketing channel at sign-up |
 | `acquisition_campaign_id` | text | yes |  |
 | `email_opt_in` | boolean | yes |  |
-| `is_legacy` | boolean | yes | Customer signed up before the data history (2022-01-01) |
+| `is_legacy` | boolean | yes | Customer signed up before the start of the data history |
 | `first_order_date` | date | yes |  |
 | `cohort_month` | date | yes |  |
 | `last_order_date` | date | yes |  |
@@ -69,7 +69,7 @@ Customers with acquisition attributes, lifetime metrics and lifecycle status as 
 
 ### `analytics.dim_date`
 
-Calendar, one row per day 2022-01-01..2026-12-31. Grain: day. Holiday names from the Nager.Date public holiday data (real). (~1,827 rows)
+Calendar, one row per day from the history start to one year after the last order. Grain: day. Holiday names from the Nager.Date public holiday data (real). (~1,810 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -160,7 +160,7 @@ Suppliers with standard lead time and reliability. Grain: supplier. (~18 rows)
 
 ### `analytics.fact_customer_activity`
 
-Monthly customer activity. Grain: customer x month with >= 1 revenue order. (~152,719 rows)
+Monthly customer activity. Grain: customer x month with >= 1 revenue order. (~151,197 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -174,7 +174,7 @@ Monthly customer activity. Grain: customer x month with >= 1 revenue order. (~15
 
 ### `analytics.fact_inventory_snapshots`
 
-Weekly stock position. Grain: product x week. (~28,980 rows)
+Weekly stock position. Grain: product x week. (~28,704 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -195,7 +195,7 @@ Weekly stock position. Grain: product x week. (~28,980 rows)
 
 ### `analytics.fact_marketing_spend`
 
-Daily campaign spend and delivery. Grain: campaign x day. (~29,857 rows)
+Daily campaign spend and delivery. Grain: campaign x day. (~29,509 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -212,7 +212,7 @@ Daily campaign spend and delivery. Grain: campaign x day. (~29,857 rows)
 
 ### `analytics.fact_orders`
 
-Orders with totals, fulfilment and delivery performance. Grain: order. (~218,205 rows)
+Orders with totals, fulfilment and delivery performance. Grain: order. (~215,015 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -250,7 +250,7 @@ Orders with totals, fulfilment and delivery performance. Grain: order. (~218,205
 
 ### `analytics.fact_payments`
 
-Payment attempts. Grain: payment. (~226,589 rows)
+Payment attempts. Grain: payment. (~223,064 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -264,7 +264,7 @@ Payment attempts. Grain: payment. (~226,589 rows)
 
 ### `analytics.fact_returns`
 
-Returned order lines with reason and refund. Grain: return. (~19,493 rows)
+Returned order lines with reason and refund. Grain: return. (~18,930 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -287,7 +287,7 @@ Returned order lines with reason and refund. Grain: return. (~19,493 rows)
 
 ### `analytics.fact_sales`
 
-Order lines with financials and returns. Grain: order line. Main revenue fact. (~344,201 rows)
+Order lines with financials and returns. Grain: order line. Main revenue fact. (~339,172 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -385,7 +385,7 @@ First-purchase monthly cohorts x months since first order. (~1,176 rows)
 
 ### `analytics.mart_customer_rfm`
 
-RFM quintile scores and segments over the trailing 12 months (customers with >= 1 order). (~13,310 rows)
+RFM quintile scores and segments over the trailing 12 months (customers with >= 1 order). (~13,210 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -516,7 +516,7 @@ KPIs by region and month. (~192 rows)
 
 ### `ml.anomalies`
 
-Detected anomalies with expected range, evidence and hypotheses. (~120 rows)
+Detected anomalies with expected range, evidence and hypotheses. (~195 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -541,7 +541,7 @@ Detected anomalies with expected range, evidence and hypotheses. (~120 rows)
 
 ### `ml.churn_scores`
 
-Per-customer churn probability, risk tier and descriptive signals. PREDICTIONS. (~39,930 rows)
+Per-customer churn probability, risk tier and descriptive signals. PREDICTIONS. (~53,140 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -557,7 +557,7 @@ Per-customer churn probability, risk tier and descriptive signals. PREDICTIONS. 
 
 ### `ml.forecast_points`
 
-Backtest and forecast points with 80/95% intervals for the selected forecasting model. PREDICTIONS. (~2,700 rows)
+Backtest and forecast points with 80/95% intervals for the selected forecasting model. PREDICTIONS. (~3,600 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -575,7 +575,7 @@ Backtest and forecast points with 80/95% intervals for the selected forecasting 
 
 ### `ml.model_runs`
 
-Registry of trained/evaluated models (one row per candidate per refresh) with metrics; is_selected marks the model in use. (~71 rows)
+Registry of trained/evaluated models (one row per candidate per refresh) with metrics; is_selected marks the model in use. (~95 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -595,7 +595,7 @@ Registry of trained/evaluated models (one row per candidate per refresh) with me
 
 ### `ops.ai_query_log`
 
-Audit log of AI analyst questions and SQL workbench queries (validated SQL, status, latency). (~20 rows)
+Audit log of AI analyst questions and SQL workbench queries (validated SQL, status, latency). (~4 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -611,9 +611,47 @@ Audit log of AI analyst questions and SQL workbench queries (validated SQL, stat
 | `model` | character varying | yes |  |
 | `created_at` | timestamp with time zone | no |  |
 
+### `ops.ai_response_cache`
+
+ (~1 rows)
+
+| Column | Type | Nullable | Description |
+|---|---|---|---|
+| `cache_key` | character varying | no |  |
+| `question` | text | no |  |
+| `data_version` | character varying | no |  |
+| `model` | character varying | yes |  |
+| `response` | jsonb | no |  |
+| `created_at` | timestamp with time zone | no |  |
+| `expires_at` | timestamp with time zone | no |  |
+| `hits` | integer | no |  |
+
+### `ops.ai_usage`
+
+ (~2 rows)
+
+| Column | Type | Nullable | Description |
+|---|---|---|---|
+| `id` | bigint | no |  |
+| `created_at` | timestamp with time zone | no |  |
+| `provider` | character varying | no |  |
+| `model` | character varying | yes |  |
+| `purpose` | character varying | no |  |
+| `provider_call` | boolean | no |  |
+| `status` | character varying | no | Order status |
+| `http_status` | integer | yes |  |
+| `prompt_tokens` | integer | yes |  |
+| `output_tokens` | integer | yes |  |
+| `thought_tokens` | integer | yes |  |
+| `total_tokens` | integer | yes |  |
+| `tokens_estimated` | boolean | no |  |
+| `latency_ms` | integer | yes |  |
+| `retry_after_at` | timestamp with time zone | yes |  |
+| `error` | text | yes |  |
+
 ### `ops.data_quality_results`
 
-Data quality check results (pipeline checks and dbt tests). (~222 rows)
+Data quality check results (pipeline checks and dbt tests). (~392 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -634,7 +672,7 @@ Data quality check results (pipeline checks and dbt tests). (~222 rows)
 
 ### `ops.dataset_loads`
 
-Per-dataset ingestion statistics, checksum and schema hash per run. (~28 rows)
+Per-dataset ingestion statistics, checksum and schema hash per run. (~14 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -661,7 +699,7 @@ Per-dataset ingestion statistics, checksum and schema hash per run. (~28 rows)
 
 ### `ops.kpi_snapshots`
 
-KPI values captured by each pipeline run for trend tracking. (~124 rows)
+KPI values captured by each pipeline run for trend tracking. (~31 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -675,7 +713,7 @@ KPI values captured by each pipeline run for trend tracking. (~124 rows)
 
 ### `ops.pipeline_runs`
 
-One row per pipeline run with per-step status and timings. (~6 rows)
+One row per pipeline run with per-step status and timings. (~1 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -691,7 +729,7 @@ One row per pipeline run with per-step status and timings. (~6 rows)
 
 ### `ops.quarantine_records`
 
-Sample of rejected rows (<= 500 per rule per run) with rule and reason. (~968 rows)
+Sample of rejected rows (<= 500 per rule per run) with rule and reason. (~1,421 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -705,7 +743,7 @@ Sample of rejected rows (<= 500 per rule per run) with rule and reason. (~968 ro
 
 ### `ops.report_runs`
 
-Generated report files. (~21 rows)
+Generated report files. (~6 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -742,7 +780,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.customers`
 
- (~30,293 rows)
+ (~29,793 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -771,7 +809,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.inventory_snapshots`
 
- (~28,980 rows)
+ (~28,704 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -789,7 +827,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.marketing_spend`
 
- (~29,857 rows)
+ (~29,509 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -803,7 +841,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.order_items`
 
- (~344,201 rows)
+ (~339,172 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -819,7 +857,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.orders`
 
- (~218,277 rows)
+ (~215,088 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -838,7 +876,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.payments`
 
- (~226,666 rows)
+ (~223,137 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -884,7 +922,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.public_holidays`
 
- (~1,117 rows)
+ (~1,113 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -899,7 +937,7 @@ Landing tables: one per source dataset, loaded by COPY after cleaning and valida
 
 ### `raw.returns`
 
- (~19,493 rows)
+ (~18,930 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|

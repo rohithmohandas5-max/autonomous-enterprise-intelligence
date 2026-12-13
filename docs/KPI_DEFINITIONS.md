@@ -177,7 +177,7 @@ Conventions:
 - **Required fields:** `fact_sales.net_sales`
 - **Aggregation:** Same filters applied to both periods.
 - **Missing data:** Null when the year-ago period is outside the history.
-- **Limitations:** History starts 2022-01-01, so YoY is available from 2023.
+- **Limitations:** Null until one full year of history exists (history starts on 1 January of the first data year).
 - **Supported filters:** categories, channels, regions, segments
 
 ### Return rate (units)
@@ -214,7 +214,7 @@ Conventions:
 - **Business meaning:** Customers acquired (registered) in the period.
 - **Required fields:** `dim_customer.signup_date`, `dim_customer.is_legacy`
 - **Aggregation:** Count over dim_customer.
-- **Missing data:** Customers that signed up before 2022-01-01 are legacy and never 'new'.
+- **Missing data:** Customers that signed up before the history start are legacy and never 'new'.
 - **Limitations:** Registration, not first purchase; ~10% of sign-ups never purchase.
 - **Supported filters:** regions, segments
 

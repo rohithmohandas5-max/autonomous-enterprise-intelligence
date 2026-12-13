@@ -37,20 +37,24 @@ empirical coverage of the 80% and 95% intervals.
 **Selection.** The lowest mean MAPE wins; the winner is refitted on all data to forecast 90 days.
 This runs independently for the whole company and for each region.
 
-**Latest results (whole company):**
+**Latest results** (build of 2026-12-14, history 2023-01-01 → 2026-12-14; reproduce with
+`python scripts/model_report.py`). Whole company:
 
 | Model | Mean MAPE | 80% coverage | 95% coverage |
 |---|---|---|---|
-| **calendar_regression (selected)** | **0.119** | 0.80 | 0.94 |
-| holt_winters | 0.159 | 0.44 | 0.56 |
-| seasonal_naive_364 (baseline) | 0.168 | n/a | n/a |
-| seasonal_naive_7 (baseline) | 0.174 | n/a | n/a |
+| **calendar_regression (selected)** | **0.109** | 0.82 | 0.97 |
+| seasonal_naive_364 (baseline) | 0.152 | n/a | n/a |
+| holt_winters | 0.168 | 0.56 | 0.69 |
+| seasonal_naive_7 (baseline) | 0.211 | n/a | n/a |
 
-Calendar regression beats both baselines by about 30% in MAPE, and its intervals are close to
-nominal coverage. Holt-Winters intervals are badly under-covered. Region-level series are noisier:
-calendar regression was selected for three regions (MAPE 0.185–0.234), while Holt-Winters
-narrowly won the smallest region (0.351 vs 0.366). The dashboard shows every candidate's metrics
-so a reader can see that differences of this size are small.
+Calendar regression beats the best baseline by about 28% in MAPE, and its intervals are close to
+nominal coverage; Holt-Winters intervals are under-covered. The 90-day forecast runs from
+2026-12-15 to 2027-03-14 (the day after the last observed date onwards). Region-level series are
+noisier: calendar regression was selected for Europe (MAPE 0.219) and North America (0.196), and
+Holt-Winters narrowly won Asia Pacific (0.264 vs 0.267) and Latin America (0.319 vs 0.361). The
+dashboard shows every candidate's metrics so a reader can see that differences of this size are small.
+The previous build (2022–2025 history) gave 0.119 vs 0.168; the figures differ because the data was
+regenerated for the new timeline, not because the method changed.
 
 **Limitations.** The model forecasts aggregates, not SKU demand. Holiday effects are measured
 in-sample. Injected one-off events are not modelled as recurring.
@@ -77,18 +81,19 @@ and distinct categories bought; segment, region, acquisition channel; email opt-
 
 **Models.** Logistic regression (scaled, one-hot) and histogram gradient boosting, compared with
 a **recency-rule baseline**. Selection uses validation ROC-AUC. The decision threshold maximises
-validation F1. Final metrics come from the untouched test cutoff (n = 12,873, base rate 48.8%):
+validation F1. Final metrics come from the untouched test cutoff (n = 12,870, base rate 50.1%):
 
 | Model | ROC-AUC | PR-AUC | Brier |
 |---|---|---|---|
-| **gradient_boosting (selected)** | **0.836** | **0.840** | 0.166 |
-| logistic_regression | 0.834 | 0.836 | 0.166 |
-| recency_rule_baseline | 0.726 | 0.726 | 0.216 |
+| **gradient_boosting (selected)** | **0.836** | **0.849** | 0.164 |
+| logistic_regression | 0.835 | 0.848 | 0.165 |
+| recency_rule_baseline | 0.725 | 0.732 | 0.215 |
 
-At the selected threshold (0.39): precision 0.671, recall 0.851, F1 0.750. Permutation
+At the selected threshold (0.37): precision 0.675, recall 0.846, F1 0.751. Permutation
 importance is dominated by recency. The two learned models are almost tied, so the simpler
-logistic model would be a defensible choice. Scores (13,310 customers) are risk tiers for
-prioritising retention effort, not individual certainties.
+logistic model would be a defensible choice. Scores (13,210 customers) are risk tiers for
+prioritising retention effort, not individual certainties. Churn here is a **proxy label**
+(no purchase in the next 90 days), not a contractual cancellation.
 
 ## 4. Anomaly detection
 
@@ -109,15 +114,16 @@ flagged, and consecutive flagged points merge into one **episode**.
   6 months, and anomalies in related series. These are labelled as *possible explanations*,
   not causes.
 
-**Validation against known truth.** The latest run found 60 anomalies (6 critical, 6 high,
-6 medium, 42 low). It recovered the injected events that are detectable in the data:
+**Validation against known truth.** The latest run (event year 2026) found 75 anomalies (7 critical,
+14 high, 20 medium, 34 low). It recovered every injected event that is detectable in the data
+(`python scripts/model_report.py` repeats this check):
 
 | Injected event | Detection |
 |---|---|
-| Europe Electronics disruption, Mar–Apr 2025 | Europe/Electronics weekly episode, 2025-03-10 → 04-13, z ≈ −10.1 (critical) |
-| One-day site outage, 2025-09-16 | Daily orders and net sales, critical |
-| Headphones defect returns, Jun–Aug 2025 | Return-rate test, z ≈ 11.2 (critical) |
-| Asia Pacific carrier delays, Nov 2025 | Weekly delivery days, z ≈ 9.9 (critical) |
+| Europe Electronics disruption, 2026-03-10 → 04-13 | Europe/Electronics weekly episode 2026-03-09 → 04-12, z ≈ −8.0 (critical) |
+| One-day site outage, 2026-09-16 | Daily orders, z ≈ −10.9 (critical) |
+| Headphones defect returns, Jun–Aug 2026 | Monthly return-rate test for the SKU (July), z ≈ 8.6 (critical) |
+| Asia Pacific carrier delays, 2026-11-03 → 11-23 | Weekly delivery days 2026-11-02 → 11-22, z ≈ 10.2 (critical) |
 | North America Paid Social efficiency drop | Visible in marketing analytics and RCA. Not flagged by the anomaly module, which does not model campaign-level acquisition. |
 | Supplier lead-time shock | Visible in inventory health (stock drawn down). Few stock-outs, by design, so no anomaly. |
 
@@ -135,9 +141,9 @@ dates a year earlier, or a custom window):
    changes and detected anomalies in the window. They are presented as *hypotheses to check*,
    never as proven causes.
 
-Example (Europe, 2025-03-10 → 04-13 vs the prior year): net sales −25.4%. Electronics
-contributes about −$152k, Europe × Electronics is the top cell, and the matching anomaly is
-listed. This matches the injected event.
+Example (Europe, 2026-03-10 → 04-13 vs the prior year): net sales −21.9% (−$96.5k). Electronics
+contributes −$158k, Europe × Electronics is the top cell, and the matching anomaly is listed.
+This matches the injected event.
 
 ## 6. Scenarios (all labelled **HYPOTHETICAL**)
 

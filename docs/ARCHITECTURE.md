@@ -28,7 +28,7 @@
 
 | Layer | Location | Responsibility |
 |---|---|---|
-| Generation | `data_pipeline/generation` | Deterministic, causal simulation of a fictional retailer (2022–2025). Injects 6 known business events and counted data defects. |
+| Generation | `data_pipeline/generation` | Deterministic, causal simulation of a fictional retailer over about four years ending at a configurable reference date (`DATA_END_DATE`, default today). Injects 6 known business events and counted data defects. |
 | Ingestion | `data_pipeline/ingestion` | Connectors for the CSV extracts and the Nager.Date public holiday API (with an offline seed fallback). Records checksums, schema hashes and schema drift. |
 | Cleaning | `data_pipeline/cleaning` | Type coercion, standardisation (country codes, casing, whitespace), de-duplication, missing-value handling, with counts per dataset. |
 | Validation | `data_pipeline/validation` | Pandera row rules and referential-integrity checks. Failing rows go to `ops.quarantine_records` and are never silently dropped. |
@@ -42,7 +42,7 @@
 | SQL library | `sql/analytics/**` + `sql_library.py` | 47 parameterised analyses with metadata headers, run read-only. |
 | ML | `backend/app/ml` | Forecasting (rolling-origin backtest, baselines), churn (out-of-time splits), anomalies (seasonality-adjusted robust residuals; binomial tests for return rates). `refresh.py` persists results to `ml.*`. |
 | Services | `backend/app/services` | Dashboard analytics, root-cause analysis (decomposition and contributions, with signals labelled as hypotheses) and hypothetical scenario models. |
-| AI analyst | `backend/app/ai` | Provider abstraction (Gemini REST), catalogue from `information_schema`, SQL guard, hardened executor, grounding check, audit log. |
+| AI analyst | `backend/app/ai` | Provider abstraction (Gemini REST), catalogue from `information_schema`, SQL guard, hardened executor, deterministic result summary, grounding check, request budget/cooldown/cache and usage accounting (`usage.py`), audit log. |
 | Reporting | `backend/app/reporting` | Six report types rendered to PDF (fpdf2 and matplotlib) and CSV, stored in `data/reports` and indexed in `ops.report_runs`. |
 | API | `backend/app/api`, `main.py` | FastAPI under `/api/v1`. Request IDs, GZip, CORS allowlist, safe error handlers, an admin key for pipeline triggers. |
 | Frontend | `frontend/` | Vite + React 19 + TypeScript + Tailwind v4 + Recharts. 13 routes, URL-synced global filters, drill-downs, loading/error/empty states, chart/table toggles and CSV export. |
@@ -56,7 +56,7 @@
 | `staging`, `intermediate` | dbt | no access | Views |
 | `analytics` | dbt | SELECT | Dimensions, facts, marts, seed |
 | `ml` | migrations | SELECT | Model registry and outputs |
-| `ops` | migrations | no access | Pipeline runs, loads, quarantine, DQ results, KPI snapshots, AI audit log, report runs |
+| `ops` | migrations | no access | Pipeline runs, loads, quarantine, DQ results, KPI snapshots, AI audit log, AI usage and answer cache, report runs |
 
 See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) and the generated [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
 
@@ -67,16 +67,23 @@ the inputs → `kpi_engine.compute_kpis` runs parameterised SQL over `analytics.
 previous and year-ago windows → the response carries each value, its change, its unit and a
 `note` when the active filters cannot be honoured.
 
-**AI analyst question.** `POST /api/v1/ai/ask` → the catalogue is loaded through the read-only
-role → the provider returns a structured `SqlPlan` → `sql_guard.validate_sql` parses the AST and
-enforces SELECT-only, the schema and table allowlist, function denylists and a LIMIT →
-`executor.execute_validated` runs it on the read-only engine inside `SET TRANSACTION READ ONLY`
-with `SET LOCAL statement_timeout` and a row cap → the provider interprets **only the returned
-rows** → `grounding_check` confirms that every number in the narrative appears in, or is derivable
-from, the result → the response includes the SQL, the rows, the grounding status and caveats,
-and an audit row is written to `ops.ai_query_log`. With no key configured, the endpoint returns
-503 and explains how to configure one. The SQL workbench (`POST /ai/sql`) uses the same guard
-and executor without the LLM.
+**AI analyst question.** `POST /api/v1/ai/ask` → the response cache is checked (key: normalised
+question, dashboard filters, model, prompt version and the warehouse build) and a hit is returned with
+no provider call → otherwise `usage.call_provider` reserves a slot under AEIP's per-minute and daily
+budgets and any provider cooldown (one PostgreSQL advisory-locked transaction) → the catalogue and the
+data range are sent to Gemini, which returns a structured `SqlPlan` (**one request**) →
+`sql_guard.validate_sql` parses the AST and enforces SELECT-only, the schema and table allowlist,
+function denylists and a LIMIT → `executor.execute_validated` runs it on the read-only engine inside
+`SET TRANSACTION READ ONLY` with `SET LOCAL statement_timeout` and a row cap → if the guard or the
+database rejects it, at most one repair request is made → the answer is **computed in Python from the
+returned rows** (`summarise_result`) → the response includes the SQL, the rows, a grounding check,
+caveats and the number of provider requests. Token usage reported by the provider is stored in
+`ops.ai_usage`, and an audit row in `ops.ai_query_log`. An AI-written interpretation is a separate,
+user-triggered request (`POST /ai/explain`) that sees only the stored result. Its numbers are checked by
+`grounding_check`. A 429 from Gemini sets a cooldown (from `retryDelay` / `Retry-After`, or until
+midnight Pacific for a daily quota) and is never retried in a loop. With no key, the endpoint returns
+503 `ai_not_configured`. Every AI error response includes AI-free suggestions from the SQL library.
+The SQL workbench (`POST /ai/sql`) uses the same guard and executor without the LLM.
 
 **Pipeline run.** `POST /api/v1/pipeline/runs` (admin key outside development) → a background
 task holds a process lock (409 if a run is already active) → `run_pipeline` records each step in

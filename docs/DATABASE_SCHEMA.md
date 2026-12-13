@@ -11,7 +11,7 @@ PostgreSQL 16. Column-level detail is in the generated [DATA_DICTIONARY.md](DATA
 | `intermediate` | dbt (views) | Reusable joins: order lines with prices, order totals, customer order history | none |
 | `analytics` | dbt (tables) | **Star schema and marts**: the reporting, BI and AI analyst layer | SELECT |
 | `ml` | Alembic | Model registry and model outputs | SELECT |
-| `ops` | Alembic | Pipeline runs, dataset loads, quarantine, DQ results, KPI snapshots, AI audit log, report runs | none |
+| `ops` | Alembic | Pipeline runs, dataset loads, quarantine, DQ results, KPI snapshots, AI audit log, AI usage and answer cache, report runs | none |
 
 ## Star schema (`analytics`)
 
@@ -44,7 +44,7 @@ PostgreSQL 16. Column-level detail is in the generated [DATA_DICTIONARY.md](DATA
 
 | Table | Grain | Notes |
 |---|---|---|
-| `dim_date` | Day (2022–2026) | `date_key` YYYYMMDD; calendar attributes; retail events; holiday names and counts from the real holiday calendar |
+| `dim_date` | Day (history start to one year after the last order) | `date_key` YYYYMMDD; calendar attributes; retail events; holiday names and counts from the real holiday calendar |
 | `dim_customer` | Customer | Sign-up and acquisition attributes; lifetime metrics and lifecycle status as of the data's last date; `is_legacy` for customers who pre-date the history |
 | `dim_product` | Product | Category, brand, supplier, current price and cost, launch date |
 | `dim_product_price_history` | Product × validity interval | Type 2-style price and cost history used to cost order lines at order time |
@@ -92,6 +92,8 @@ and BI.
 | `data_quality_results` | Check ID, dimension, dataset, status, severity, observed vs threshold; includes dbt test results |
 | `kpi_snapshots` | KPI values captured on each run |
 | `ai_query_log` | Questions and workbench queries: validated SQL, status, rejection code, rows, latency |
+| `ai_usage` | One row per AI request outcome: provider calls with provider-reported tokens (prompt, output, thinking), status, HTTP status, latency and any cooldown (`retry_after_at`); cache hits and requests blocked by AEIP's limits. Basis of `GET /ai/usage` and of the budget checks |
+| `ai_response_cache` | Cached analyst answers keyed by a SHA-256 of question, filters, model, prompt version and warehouse build; expiry, hit count. Cleared on every dbt build |
 | `report_runs` | Generated reports and their file paths |
 
 ## Migrations
@@ -102,3 +104,4 @@ python scripts/run_pipeline.py --bootstrap-only   # alembic upgrade head + roles
 
 - `20261213_0001`: the `raw`, `ops` and `ml` schemas.
 - `20261213_0002`: widens `ml.anomalies.method` to text.
+- `20261214_0003`: `ops.ai_usage` and `ops.ai_response_cache`.

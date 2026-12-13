@@ -67,7 +67,16 @@ the model is malicious or the prompt is subverted.
 8. **Auditing.** Every question and workbench query is logged to `ops.ai_query_log` with the
    validated SQL, status, rejection code, row count and latency. The read-only role cannot read
    `ops`.
-9. **API hardening.** Request size limits (nginx), CORS allowlist, safe exception handlers, and
+9. **Cost and quota control.** The analyst never calls the model on page load or in the
+   background; only an explicit *Ask* or *Explain with AI* does. A normal question costs one request
+   (plus at most `AI_MAX_REPAIR_ATTEMPTS` if the SQL is rejected); the answer is computed from the rows
+   in Python. AEIP enforces its own ceilings (`AI_MAX_REQUESTS_PER_MINUTE=10`,
+   `AI_DAILY_REQUEST_BUDGET=400`, day boundary midnight Pacific) in an advisory-locked transaction,
+   honours Gemini 429 responses with a persisted cooldown, never retries in a loop, caches answers per
+   warehouse build, and records provider-reported token usage in `ops.ai_usage`. These are AEIP's own
+   counters, not Google's quota, which only AI Studio shows. Paid billing is never enabled by the
+   application, and requests always use the single configured key.
+10. **API hardening.** Request size limits (nginx), CORS allowlist, safe exception handlers, and
    pipeline triggers protected by `X-API-Key` (HMAC comparison) outside development.
 
 ## Verification
@@ -80,21 +89,28 @@ the model is malicious or the prompt is subverted.
 | `…::test_executor_enforces_timeout_even_if_guard_bypassed` | The timeout holds without the guard |
 | `…::test_executor_blocks_writes_even_if_guard_bypassed` | The read-only transaction holds without the guard |
 | `…::test_workbench_rejects_and_logs` | Rejections are returned safely and audited |
-| `…::test_analyst_repairs_after_guard_rejection_and_grounds_answer` | One repair attempt after a rejection; the final answer is grounded |
-| `…::test_analyst_flags_invented_numbers` | A narrative with numbers not in the result is flagged |
-| `…::test_analyst_unanswerable_and_persistent_failure` | Unanswerable questions and repeated failures are reported honestly |
+| `…::test_analyst_repairs_after_guard_rejection_with_one_repair` | One repair request after a rejection; no separate answer request; the computed answer matches the database |
+| `…::test_normal_question_uses_exactly_one_request` | A normal question costs exactly one provider request |
+| `…::test_explain_is_optional_and_flags_invented_numbers` | The AI explanation is a separate request, is stored, and numbers not in the result are flagged |
+| `…::test_analyst_unanswerable_and_persistent_failure` | Unanswerable questions and repeated failures are reported honestly; the repair limit is respected |
+| `test_integration_ai_usage.py` (9 tests) | Per-minute and daily limits block **before** the provider is called; a 429 sets a cooldown and is not retried; a daily-quota 429 waits until midnight Pacific; 503 is recorded; cache hits, filter-sensitive keys, data-version keys and invalidation; token accounting; HTTP 429 with `Retry-After`, `retry_at` and library fallback, and no key in the response |
+| `test_ai_provider.py` (8 tests, mocked HTTP) | Key only in the header (never in the URL, errors or `repr`); no temperature override; usage metadata parsed; thought parts skipped; 429 `RetryInfo`/`Retry-After` parsed; daily quota detected; 5xx/timeouts typed as unavailable |
 | Playwright `SQL workbench runs safe SQL and rejects unsafe SQL` | The UI shows the rejection reason |
 | CI stack job | `DROP TABLE` sent to `/ai/sql` through nginx returns `rejected` |
 
 Integration tests use a scripted provider, so they run in CI without a key. The Gemini REST
-integration is implemented in `backend/app/ai/provider.py`. It was **not exercised against the
-live Gemini API** during development, because no key was configured.
+integration is implemented in `backend/app/ai/provider.py`. It was verified **once against the live
+API** on 2026-12-14 (`gemini-3.5-flash-lite`, AEIP AI Studio project, free tier): one request, valid
+structured SQL on the first attempt, guard accepted, read-only execution, correct result (checked
+independently against `analytics.fact_sales`); provider-reported usage 2,969 input and 556 output tokens.
+An identical repeat was served from the cache with no request. The optional *Explain with AI* request was
+not exercised live, to keep live usage to the single validation call.
 
 ## Residual risks
 
 - Expensive but valid queries are bounded by the timeout and connection limit, not prevented.
 - The read-only role can read all of `analytics` and `ml`. No row-level security is applied,
   because the warehouse has no per-user data entitlements.
-- The question and the schema catalogue are sent to the LLM provider. The data rows are sent
-  only for interpretation of a result. Do not configure a key if that is unacceptable for your
+- The question, the schema catalogue and the data range are sent to the LLM provider. Data rows
+  are sent only when the user asks for an AI explanation of a result. Do not configure a key if that is unacceptable for your
   data.

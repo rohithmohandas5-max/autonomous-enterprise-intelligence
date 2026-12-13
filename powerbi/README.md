@@ -78,6 +78,6 @@ Set every relationship to single-direction filtering, from dimension to fact.
 ## Validation
 
 After building the model, compare a few figures with the API for the same period, for example
-`GET /api/v1/kpis?start_date=2025-01-01&end_date=2025-12-31`. Net Sales, Orders, AOV and
+`GET /api/v1/kpis?start_date=2025-01-01&end_date=2025-12-31` (any full year inside the history). Net Sales, Orders, AOV and
 Gross Margin should match exactly. Ratios computed over different grains, such as retention,
 follow the definitions in `docs/KPI_DEFINITIONS.md`.
