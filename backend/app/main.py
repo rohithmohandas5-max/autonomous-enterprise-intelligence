@@ -54,6 +54,10 @@ async def validation_error(_: Request, exc: RequestValidationError):
 
 @app.exception_handler(OperationalError)
 async def db_unavailable(_: Request, exc: OperationalError):
+    if getattr(exc.orig, "sqlstate", None) == "57014":  # statement_timeout: the query, not the database
+        log.warning("Query cancelled by statement timeout")
+        return JSONResponse(status_code=504, content={"detail": "The query exceeded the database time limit and was "
+                                                                "cancelled. Narrow the filters or date range."})
     log.error("Database unavailable: %s", type(exc.orig).__name__ if exc.orig else exc)
     return JSONResponse(status_code=503, content={"detail": "The database is unavailable. Check that PostgreSQL is "
                                                             "running and the pipeline has been executed."})

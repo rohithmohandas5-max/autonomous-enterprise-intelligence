@@ -19,25 +19,64 @@ from app.services import analytics_service as svc
 router = APIRouter()
 
 
+REQUIRED_RELATIONS = ("analytics.fact_sales", "analytics.fact_orders", "analytics.dim_customer",
+                      "analytics.mart_monthly_kpis", "ops.pipeline_runs")
+
+
 @router.get("/health", tags=["system"])
 def health(engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)) -> dict:
-    db_ok, warehouse_ready, last_run = False, False, None
+    """Overall status from the core dependencies only; the optional AI analyst is reported separately.
+
+    * ``ok``          - database reachable and the warehouse is built and populated.
+    * ``degraded``    - database reachable, but the warehouse is missing, empty or the last load failed.
+    * ``unavailable`` - the database cannot be reached, so no analytics can be served.
+    The endpoint itself always answers 200 (it is also the container liveness probe).
+    """
+    db_ok, missing, has_rows, last_run, data_range = False, list(REQUIRED_RELATIONS), False, None, None
+    db_error = None
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
             db_ok = True
-            warehouse_ready = bool(conn.execute(text(
-                "SELECT to_regclass('analytics.fact_sales') IS NOT NULL")).scalar())
-            row = conn.execute(text("""SELECT run_id, status, started_at, finished_at FROM ops.pipeline_runs
-                                       ORDER BY started_at DESC LIMIT 1""")).mappings().first()
-            last_run = dict(row) if row else None
+            missing = [r for r in REQUIRED_RELATIONS
+                       if not conn.execute(text("SELECT to_regclass(:r) IS NOT NULL"), {"r": r}).scalar()]
+            if "analytics.fact_sales" not in missing:
+                has_rows = bool(conn.execute(text("SELECT EXISTS (SELECT 1 FROM analytics.fact_sales)")).scalar())
+            if has_rows and "analytics.fact_orders" not in missing:
+                lo, hi = conn.execute(text("SELECT min(order_date), max(order_date) FROM analytics.fact_orders")).one()
+                data_range = {"min": lo, "max": hi}
+            if "ops.pipeline_runs" not in missing:
+                row = conn.execute(text("""SELECT run_id, status, started_at, finished_at FROM ops.pipeline_runs
+                                           ORDER BY started_at DESC LIMIT 1""")).mappings().first()
+                last_run = dict(row) if row else None
     except Exception as exc:  # noqa: BLE001 - health must report, not raise
-        logging.getLogger(__name__).warning("Health check database error: %s", type(exc).__name__)
+        db_error = type(exc).__name__
+        logging.getLogger(__name__).warning("Health check database error: %s", db_error)
+    warehouse_ready = db_ok and not missing and has_rows
+    reasons = []
+    if not db_ok:
+        reasons.append("database_unreachable")
+    elif missing:
+        reasons.append("warehouse_not_built")
+    elif not has_rows:
+        reasons.append("warehouse_empty")
+    if last_run and last_run["status"] == "failed":
+        reasons.append("last_pipeline_run_failed")
+    if last_run and last_run["status"] == "running":
+        reasons.append("pipeline_running")
+    status = "unavailable" if not db_ok else ("ok" if warehouse_ready and "last_pipeline_run_failed" not in reasons
+                                               else "degraded")
     return {
-        "status": "ok" if db_ok and warehouse_ready else "degraded",
+        "status": status,
+        "reasons": reasons,
         "database": "up" if db_ok else "down",
+        "database_error": db_error,
         "warehouse_ready": warehouse_ready,
+        "missing_relations": missing if db_ok else [],
+        "data_range": data_range,
         "ai_analyst_configured": settings.gemini_configured,
+        "ai_analyst": {"configured": settings.gemini_configured, "affects_status": False,
+                       "model": settings.gemini_model if settings.gemini_configured else None},
         "environment": settings.app_env,
         "last_pipeline_run": last_run,
     }

@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import clsx from "clsx";
-import { useApi } from "../api/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api/client";
 import { FilterBar } from "./FilterBar";
 import { Tag } from "./Badge";
 
@@ -20,11 +21,35 @@ export const NAV: { to: string; label: string; icon: string; filters: boolean }[
   { to: "/reports", label: "Reports & exports", icon: "⎙", filters: true },
 ];
 
-interface Health { status: string; database: string; warehouse_ready: boolean; ai_analyst_configured: boolean }
+export interface Health {
+  status: "ok" | "degraded" | "unavailable";
+  reasons: string[];
+  database: string;
+  warehouse_ready: boolean;
+  ai_analyst_configured: boolean;
+  last_pipeline_run?: { status: string } | null;
+}
+
+/** Banner text for a non-ok health state; null when nothing needs saying. */
+export function healthBanner(h: Health | undefined, unreachable: boolean): string | null {
+  if (unreachable) return "The API cannot be reached. Start the backend (see docs/DEPLOYMENT.md); data on this page may be missing or stale.";
+  if (!h) return null;
+  if (h.reasons.includes("database_unreachable"))
+    return "The API is running but cannot reach PostgreSQL. Start the database server; the warehouse itself is not affected. This message clears automatically.";
+  if (h.reasons.includes("warehouse_not_built"))
+    return "The warehouse has not been built yet. Run python scripts/run_pipeline.py (or start the Docker stack) to load data.";
+  if (h.reasons.includes("warehouse_empty")) return "The warehouse tables exist but hold no data. Run python scripts/run_pipeline.py to load it.";
+  if (h.reasons.includes("pipeline_running")) return "A pipeline run is in progress; figures will update when it finishes.";
+  if (h.reasons.includes("last_pipeline_run_failed"))
+    return "The last pipeline run failed. The figures shown come from the previous successful build; see Data quality for details.";
+  return null;
+}
 
 export function Layout() {
   const loc = useLocation();
-  const health = useApi<Health>("/health");
+  // Polled so the indicator recovers on its own (e.g. after the database is restarted). Never calls the AI model.
+  const health = useQuery({ queryKey: ["/health"], queryFn: () => api.get<Health>("/health"), refetchInterval: 30_000 });
+  const banner = healthBanner(health.data, health.isError && !health.data);
   const current = NAV.find((n) => n.to === loc.pathname) ?? NAV[0];
   return (
     <div className="flex h-full">
@@ -45,7 +70,7 @@ export function Layout() {
         </nav>
         <div className="border-t border-line p-3 text-[11px] text-ink-3">
           <p className="flex items-center gap-1.5">
-            <span className={clsx("inline-block h-2 w-2 rounded-full", health.data?.status === "ok" ? "bg-good" : health.isError ? "bg-critical" : "bg-warning")} aria-hidden />
+            <span className={clsx("inline-block h-2 w-2 rounded-full", health.data?.status === "ok" ? "bg-good" : health.isError || health.data?.status === "unavailable" ? "bg-critical" : "bg-warning")} aria-hidden />
             API {health.data ? health.data.status : health.isError ? "unreachable" : "…"}
           </p>
           <p className="mt-0.5">AI analyst: {health.data ? (health.data.ai_analyst_configured ? "configured" : "not configured") : "…"}</p>
@@ -66,10 +91,8 @@ export function Layout() {
           {current.filters && <div className="mt-2"><FilterBar /></div>}
         </header>
         <main className="flex-1 overflow-y-auto p-5">
-          {health.data && !health.data.warehouse_ready && (
-            <div role="alert" className="mb-4 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
-              The warehouse has not been built yet. Run <code>python scripts/run_pipeline.py</code> (or start the Docker stack) to load data.
-            </div>
+          {banner && (
+            <div role="alert" className="mb-4 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">{banner}</div>
           )}
           <Outlet />
         </main>

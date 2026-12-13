@@ -93,3 +93,23 @@ def test_pipeline_trigger_requires_admin_outside_development(client, monkeypatch
     assert client.post("/api/v1/pipeline/runs", json={"steps": ["kpi_snapshot"]}).status_code == 401
     assert client.post("/api/v1/pipeline/runs", json={"steps": ["kpi_snapshot"]},
                        headers={"X-API-Key": "wrong"}).status_code == 401
+
+
+def test_statement_timeout_is_reported_as_timeout_not_outage():
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError
+
+    from app.database.session import get_readonly_engine
+    from app.main import db_unavailable
+
+    try:
+        with get_readonly_engine().connect() as conn:
+            conn.execute(text("SET LOCAL statement_timeout = 50"))
+            conn.execute(text("SELECT count(*) FROM analytics.fact_sales a CROSS JOIN analytics.fact_sales b"))
+    except OperationalError as exc:
+        import asyncio
+
+        resp = asyncio.run(db_unavailable(None, exc))
+        assert resp.status_code == 504 and b"time limit" in resp.body
+    else:
+        raise AssertionError("expected a statement timeout")
