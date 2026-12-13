@@ -4,7 +4,7 @@ Everything needed to pick up this project.
 
 ## State
 
-- Version 1.0.0 on `main`. All v1 scope is implemented and verified locally (see
+- Version 1.0.0 on `main`. CI run 49179224316 (code commit `ac6ae19`) is green on all 3 jobs. All v1 scope is implemented and verified locally (see
   [TEST_REPORT.md](TEST_REPORT.md)). Audit and remediation: [FINAL_PROJECT_AUDIT.md](FINAL_PROJECT_AUDIT.md).
 - Warehouse `aeip` rebuilt on 2026-12-14 (history 2023-01-01 → 2026-12-14, forecast to 2027-03-14).
   A verified pre-change backup is in `D:\AEIP_Backups` (see `BACKUP_MANIFEST.txt` there).

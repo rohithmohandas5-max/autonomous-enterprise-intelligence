@@ -22,7 +22,7 @@ recorded in [PROJECT_STATUS.md](PROJECT_STATUS.md). Business data is synthetic (
 | Full pipeline, scale 1.0, on the main database `aeip` | local | **Success**: generate 59.9 s, ingest 52.9 s, dbt 79.2 s, ML 161.2 s, KPI 2.6 s, reports 11.4 s. 886,282 rows loaded, 453 quarantined, 862 duplicates removed. Results identical to the validation run (deterministic). |
 | Live API smoke (health, 31 KPIs, forecasts, churn, anomalies, DQ, reports, dataset, AI status/usage) | local | **Pass**. Health `ok`; default period 2026-09-16 → 2026-12-14; forecast 2026-12-15 → 2027-03-14 |
 | **Live Gemini request** (one controlled call) | local | **Pass**, see below |
-| Docker images, Compose stack, E2E in the stack | CI only | See the CI run in PROJECT_STATUS. Docker is not installed on the development machine. |
+| Docker images, Compose stack, E2E in the stack | CI only | **Pass**, run 49179224316 (all 3 jobs green: backend 2m21s, frontend 13s, stack + E2E 4m3s). Docker is not installed on the development machine. |
 
 ## Live Gemini validation (2026-12-14)
 

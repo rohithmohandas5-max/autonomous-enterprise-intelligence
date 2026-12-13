@@ -20,7 +20,7 @@ CI status in the table below. Audit and remediation: [FINAL_PROJECT_AUDIT.md](FI
 | Frontend (13 pages) | ✅ Complete | Vitest 19, Playwright 18; screenshots refreshed 2026-12-14 |
 | Orchestration (CLI + Prefect) | ✅ Complete | Pipeline runs on both databases |
 | Docker / Compose | ✅ Verified in CI only | Docker is not installed locally |
-| CI (GitHub Actions) | See the run for the release commit | Recorded in HANDOFF.md after the push |
+| CI (GitHub Actions) | ✅ Green | Run 49179224316 on `ac6ae19`: backend + pipeline + integration 2m21s, frontend 13s, Docker stack + E2E 4m3s |
 | Power BI | ✅ Assets complete | DAX and M reference unchanged analytics tables; no `.pbix` (needs Power BI Desktop) |
 | Documentation | ✅ Complete | `docs/` |
 
