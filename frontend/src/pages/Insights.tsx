@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Fragment, useState, type ReactNode } from "react";
 import { api } from "../api/client";
+import { useApi } from "../api/hooks";
 import { Card, PageHeader, Segmented } from "../components/Card";
 import { HBar } from "../components/Charts";
 import { DataTable } from "../components/DataTable";
@@ -32,6 +33,8 @@ function Rca() {
     }),
   });
   const r = m.data;
+  const dataset = useApi<{ scenario_events?: { id: string; start: string; end: string }[] }>("/dataset");
+  const eu = dataset.data?.scenario_events?.find((e) => e.id === "EU_ELECTRONICS_DISRUPTION");
   return (
     <div className="space-y-4">
       <Card title="Why did net sales change?" subtitle="Uses the date range and filters in the bar above (default: last 90 days of data).">
@@ -40,7 +43,7 @@ function Rca() {
           <button onClick={() => m.mutate()} disabled={m.isPending} className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand/90 disabled:opacity-60">
             {m.isPending ? "Analysing…" : "Run analysis"}
           </button>
-          <span className="text-xs text-ink-3">Tip: set a date range such as 2025-03-10 → 2025-04-13 with region Europe.</span>
+          {eu && <span className="text-xs text-ink-3">Tip: set a date range such as {eu.start} → {eu.end} with region Europe (a simulated disruption).</span>}
         </div>
       </Card>
       {m.isPending && <Loading />}

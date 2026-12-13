@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from uuid import UUID
 
@@ -66,7 +67,7 @@ def run_ingestion(engine: Engine, run_id: UUID, source_dir: Path, seeds_dir: Pat
     geo_extract = CsvConnector(source_dir).extract("geography")
     countries = sorted(geo_extract.frame["country_code"].str.strip().str.upper().unique())
     manifest_path = source_dir / "generation_manifest.json"
-    years = [2022, 2023, 2024, 2025]
+    years = list(range(date.today().year - 3, date.today().year + 1))  # without a manifest
     if manifest_path.exists():
         cfg = json.loads(manifest_path.read_text())["config"]
         years = list(range(int(cfg["start_date"][:4]), int(cfg["end_date"][:4]) + 1))

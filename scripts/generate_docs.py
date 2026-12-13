@@ -30,7 +30,7 @@ TABLES = {
     "raw.*": "Landing tables: one per source dataset, loaded by COPY after cleaning and validation. "
              "Every row carries _ingestion_run_id and _loaded_at. Rows that fail validation go to ops.quarantine_records.",
     # analytics core
-    "analytics.dim_date": "Calendar, one row per day 2022-01-01..2026-12-31. Grain: day. Holiday names from the Nager.Date public holiday data (real).",
+    "analytics.dim_date": "Calendar, one row per day from the history start to one year after the last order. Grain: day. Holiday names from the Nager.Date public holiday data (real).",
     "analytics.dim_geography": "Countries and regions. Grain: country.",
     "analytics.dim_channel": "Sales channels (web, app, marketplace, retail). Grain: channel.",
     "analytics.dim_marketing_channel": "Marketing channels with group and paid flag (dbt seed). Grain: marketing channel.",
@@ -90,7 +90,7 @@ COLUMNS = {
     "promised_delivery_date": "Promised delivery date", "customer_order_number": "1 for a customer's first order, 2 for the second ...",
     "is_local_holiday": "Order placed on a public holiday in the customer's country",
     "signup_date": "Account creation date", "acquisition_channel": "Last-touch marketing channel at sign-up",
-    "is_legacy": "Customer signed up before the data history (2022-01-01)", "lifecycle_status":
+    "is_legacy": "Customer signed up before the start of the data history", "lifecycle_status":
     "active (<= 90 days since last order), lapsed (<= 180), churned (> 180), never_purchased",
     "lifetime_orders": "Revenue orders to date", "lifetime_net_revenue": "Net revenue to date",
     "spend_usd": "Media spend (USD)", "impressions": "Ad impressions", "clicks": "Ad clicks", "ctr": "clicks / impressions",

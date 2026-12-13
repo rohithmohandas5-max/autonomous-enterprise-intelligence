@@ -54,8 +54,11 @@ test("SQL workbench runs safe SQL and rejects unsafe SQL", async ({ page }) => {
   await expect(page.getByText(/Schema 'raw' is not accessible/)).toBeVisible();
 });
 
-test("root-cause analysis explains a regional decline", async ({ page }) => {
-  await page.goto("/insights?start=2025-03-10&end=2025-04-13&region=Europe");
+test("root-cause analysis explains a regional decline", async ({ page, request }) => {
+  // The injected event moves with the data's reference date; the API reports where it was placed.
+  const dataset = await (await request.get("/api/v1/dataset")).json();
+  const ev = dataset.scenario_events.find((e: { id: string }) => e.id === "EU_ELECTRONICS_DISRUPTION");
+  await page.goto(`/insights?start=${ev.start}&end=${ev.end}&region=Europe`);
   await page.getByRole("button", { name: "Run analysis" }).click();
   await expect(page.getByText(/Largest region\/category cell: Europe \/ Electronics/)).toBeVisible({ timeout: 30_000 });
 });

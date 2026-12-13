@@ -38,6 +38,7 @@ jobs:
       READONLY_DB_USER: aeip_readonly
       READONLY_DB_PASSWORD: ci_readonly_password
       DATA_SCALE: "0.1"
+      DATA_END_DATE: "2026-12-14"  # pinned reference date: reproducible data in CI
       USE_HOLIDAY_API: "false"
       PYTHONUTF8: "1"
     steps:
@@ -95,6 +96,7 @@ jobs:
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci_stack_owner_pw/" .env
           sed -i "s/^READONLY_DB_PASSWORD=.*/READONLY_DB_PASSWORD=ci_stack_readonly_pw/" .env
           sed -i "s/^DATA_SCALE=.*/DATA_SCALE=0.1/" .env
+          sed -i "s/^DATA_END_DATE=.*/DATA_END_DATE=2026-12-14/" .env
       - name: Build and start
         run: docker compose up -d --build --wait --wait-timeout 1500
       - name: API smoke test

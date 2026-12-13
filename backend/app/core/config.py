@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -30,13 +31,35 @@ class Settings(BaseSettings):
     readonly_db_password: SecretStr  # required: from environment / .env
 
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    # Exact API identifier, verified with models.list (AI Studio label "Gemini 3.5 Flash-Lite").
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: int = Field(default=45, ge=5, le=120)
+    gemini_max_output_tokens: int = Field(default=2048, ge=256, le=16384)
     ai_query_timeout_seconds: int = Field(default=10, ge=1, le=60)
     ai_max_result_rows: int = Field(default=500, ge=1, le=5000)
+    # AEIP's own request accounting (not Google's quota readings). Kept below the observed free-tier
+    # limits of the AEIP AI Studio project (15 RPM / 500 RPD for Gemini 3.5 Flash-Lite).
+    ai_daily_request_budget: int = Field(default=400, ge=0, le=100_000)
+    ai_max_requests_per_minute: int = Field(default=10, ge=0, le=1000)
+    ai_cache_ttl_hours: float = Field(default=24, ge=0, le=24 * 30)
+    ai_max_repair_attempts: int = Field(default=1, ge=0, le=2)
+    ai_max_prompt_chars: int = Field(default=60_000, ge=5_000, le=400_000)
 
     data_seed: int = 42
     data_scale: float = 1.0
+    # Last day of the synthetic history. Empty = the date on which the data is generated.
+    data_end_date: date | None = None
+    data_history_years: int = Field(default=4, ge=2, le=10)
     use_holiday_api: bool = True
+
+    @field_validator("data_end_date", mode="before")
+    @classmethod
+    def _empty_date_is_none(cls, v):
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @property
+    def data_reference_date(self) -> date:
+        return self.data_end_date or date.today()
 
     @property
     def cors_origin_list(self) -> list[str]:

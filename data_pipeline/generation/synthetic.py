@@ -1,13 +1,13 @@
 """Deterministic synthetic enterprise data generator.
 
-Simulates four years of operations for a fictional multinational omnichannel retailer
+Simulates about four years of operations, ending at a configurable reference date, for a fictional multinational omnichannel retailer
 ("Northwind-style" scale, but all names fictional). The simulation is causal rather than
 purely random: marketing spend drives customer acquisition with diminishing returns,
 customers have latent engagement and lifetimes (so churn is a real, observable process),
 seasonality is category-specific, deliveries depend on geography, and inventory is
 replenished with supplier lead times.
 
-A handful of business events are deliberately injected (see ``SCENARIO_EVENTS``) so that
+A handful of business events are deliberately injected (see ``SCENARIO_EVENT_TEMPLATES``) so that
 anomaly detection and root-cause analysis can be validated against a known truth. A
 small, counted number of data-quality defects is injected into the raw extracts so the
 cleaning and validation layer has real work to do.
@@ -30,48 +30,50 @@ from data_pipeline.generation import reference as ref
 
 log = logging.getLogger(__name__)
 
-SCENARIO_EVENTS = [
+# Event windows are month-day templates. They are placed in the last complete event year of
+# the history (see ``event_year``), so the injected ground truth moves with the reference date.
+SCENARIO_EVENT_TEMPLATES = [
     {
         "id": "EU_ELECTRONICS_DISRUPTION",
         "type": "demand_shock",
-        "start": "2025-03-10",
-        "end": "2025-04-13",
+        "start": "03-10",
+        "end": "04-13",
         "description": "Simulated distribution disruption: ~70% of Electronics order lines from Europe are lost.",
     },
     {
         "id": "HEADPHONES_DEFECT_RETURNS",
         "type": "returns_spike",
-        "start": "2025-06-10",
-        "end": "2025-08-20",
+        "start": "06-10",
+        "end": "08-20",
         "description": "Simulated manufacturing defect: return probability of one headphone SKU rises to ~32% (reason 'Defective').",
     },
     {
         "id": "SITE_OUTAGE",
         "type": "volume_drop",
-        "start": "2025-09-16",
-        "end": "2025-09-16",
+        "start": "09-16",
+        "end": "09-16",
         "description": "Simulated platform outage: order volume falls to ~30% of normal for one day.",
     },
     {
         "id": "NA_PAID_SOCIAL_EFFICIENCY_DROP",
         "type": "marketing_efficiency",
-        "start": "2025-07-01",
-        "end": "2025-09-30",
+        "start": "07-01",
+        "end": "09-30",
         "description": "Simulated ad-platform change: Paid Social acquisition efficiency in North America halves (spend unchanged).",
     },
     {
         "id": "APAC_CARRIER_DELAYS",
         "type": "fulfilment_delay",
-        "start": "2025-11-03",
-        "end": "2025-11-23",
+        "start": "11-03",
+        "end": "11-23",
         "description": "Simulated carrier disruption: Asia Pacific transit times increase by ~4 days.",
     },
     {
         "id": "SUPPLIER_LEAD_TIME_SHOCK",
         "type": "supply",
-        "start": "2025-03-01",
-        "end": "2025-05-31",
-        "description": "Simulated supplier delay: lead time of supplier SUP001 doubles. Its on-hand stock is drawn down by roughly half with minor back-orders from May 2025 (the concurrent Europe demand drop limits stock-outs).",
+        "start": "03-01",
+        "end": "05-31",
+        "description": "Simulated supplier delay: lead time of supplier SUP001 doubles. Its on-hand stock is drawn down by roughly half with minor back-orders from May (the concurrent Europe demand drop limits stock-outs).",
     },
 ]
 
@@ -80,12 +82,30 @@ SCENARIO_EVENTS = [
 class GeneratorConfig:
     seed: int = 42
     scale: float = 1.0
-    start_date: date = date(2022, 1, 1)
-    end_date: date = date(2025, 12, 31)
+    # Defaults reproduce the pinned reference timeline; the pipeline passes DATA_END_DATE
+    # (or today's date) through ``GeneratorConfig.for_reference_date``.
+    start_date: date = date(2023, 1, 1)
+    end_date: date = date(2026, 12, 14)
     legacy_customers: int = 5000
     base_order_rate: float = 1 / 75
     inject_quality_issues: bool = True
     holidays_csv: Path | None = None
+
+    @classmethod
+    def for_reference_date(cls, end_date: date, history_years: int = 4, **kwargs) -> GeneratorConfig:
+        """History of ``history_years`` calendar years ending at ``end_date`` (the last one partial)."""
+        return cls(start_date=date(end_date.year - history_years + 1, 1, 1), end_date=end_date, **kwargs)
+
+    @property
+    def event_year(self) -> int:
+        """Year that holds the injected events: the end year once it reaches December, else the year before."""
+        return self.end_date.year if self.end_date >= date(self.end_date.year, 12, 1) else self.end_date.year - 1
+
+
+def scenario_events(event_year: int) -> list[dict]:
+    """Concrete, dated scenario events for one event year."""
+    return [{**e, "start": f"{event_year}-{e['start']}", "end": f"{event_year}-{e['end']}"}
+            for e in SCENARIO_EVENT_TEMPLATES]
 
 
 @dataclass
@@ -114,13 +134,17 @@ class SyntheticEnterpriseGenerator:
         self.geo["weight"] = self.geo["weight"] / self.geo["weight"].sum()
         self.region_weight = self.geo.groupby("region")["weight"].sum().reindex(ref.REGIONS).to_numpy()
         self.injected: dict[str, int] = {}
+        self.events = scenario_events(self.cfg.event_year)
 
     # ------------------------------------------------------------------ helpers
     def _day_index(self, iso: str) -> int:
         return int((pd.Timestamp(iso) - self.days[0]).days)
 
+    def _event(self, event_id: str) -> dict:
+        return next(e for e in self.events if e["id"] == event_id)
+
     def _in_window(self, day_idx: np.ndarray, event_id: str) -> np.ndarray:
-        ev = next(e for e in SCENARIO_EVENTS if e["id"] == event_id)
+        ev = self._event(event_id)
         return (day_idx >= self._day_index(ev["start"])) & (day_idx <= self._day_index(ev["end"]))
 
     def _seasonality(self) -> np.ndarray:
@@ -414,7 +438,7 @@ class SyntheticEnterpriseGenerator:
             hol = pd.read_csv(self.cfg.holidays_csv, dtype=str)
             hol = hol[hol.is_global.str.lower() == "true"]
             holidays = set(zip(hol.holiday_date, hol.country_code, strict=False))
-        outage = self._day_index("2025-09-16")
+        outage = self._day_index(self._event("SITE_OUTAGE")["start"])
         order_day, order_cust = [], []
         for d in range(self.n_days):
             active = (cday <= d) & (churn > d) & (first_day < d)
@@ -675,7 +699,8 @@ class SyntheticEnterpriseGenerator:
             .reindex(products.product_id, fill_value=0)
         )
         lead = suppliers.set_index("supplier_id").standard_lead_time_days
-        shock_start, shock_end = pd.Timestamp("2025-03-01"), pd.Timestamp("2025-05-31")
+        shock = self._event("SUPPLIER_LEAD_TIME_SHOCK")
+        shock_start, shock_end = pd.Timestamp(shock["start"]), pd.Timestamp(shock["end"])
         rows = []
         for pid, sup in zip(products.product_id, products.supplier_id, strict=True):
             d = demand.loc[pid].to_numpy()
@@ -817,7 +842,8 @@ class SyntheticEnterpriseGenerator:
             "data_classification": "SYNTHETIC - simulated records, not real company data",
             "config": {k: (str(v) if isinstance(v, date | Path) else v) for k, v in asdict(self.cfg).items()},
             "row_counts": {k: len(v) for k, v in tables.items()},
-            "scenario_events": SCENARIO_EVENTS,
+            "scenario_events": self.events,
+            "event_year": self.cfg.event_year,
             "injected_quality_issues": self.injected,
         }
         return GenerationResult(tables, manifest)

@@ -35,11 +35,14 @@ def step_generate(settings: Settings, source_dir: Path, **_) -> dict:
         write_dataset,
     )
 
-    cfg = GeneratorConfig(seed=settings.data_seed, scale=settings.data_scale,
-                          holidays_csv=settings.seeds_dir / "public_holidays.csv")
+    cfg = GeneratorConfig.for_reference_date(
+        settings.data_reference_date, settings.data_history_years, seed=settings.data_seed,
+        scale=settings.data_scale, holidays_csv=settings.seeds_dir / "public_holidays.csv")
     result = SyntheticEnterpriseGenerator(cfg).generate()
     write_dataset(result, source_dir)
-    return {"row_counts": result.manifest["row_counts"], "injected_quality_issues": result.manifest["injected_quality_issues"]}
+    return {"row_counts": result.manifest["row_counts"], "injected_quality_issues": result.manifest["injected_quality_issues"],
+            "history": {"start_date": cfg.start_date.isoformat(), "end_date": cfg.end_date.isoformat(),
+                        "event_year": cfg.event_year}}
 
 
 def step_ingest(settings: Settings, engine: Engine, run_id: UUID, source_dir: Path, **_) -> dict:
@@ -60,18 +63,34 @@ def dbt_env(settings: Settings) -> dict[str, str]:
     }
 
 
-def step_dbt_build(settings: Settings, engine: Engine, run_id: UUID, **_) -> dict:
+def dbt_vars(source_dir: Path | None) -> list[str]:
+    """``--vars`` for dbt: the history start recorded by the generator, so ``is_legacy`` and ``dim_date``
+    follow the generated timeline. Without a manifest the default in dbt_project.yml applies."""
+    manifest = Path(source_dir) / "generation_manifest.json" if source_dir else None
+    if not manifest or not manifest.exists():
+        return []
+    start = json.loads(manifest.read_text())["config"]["start_date"][:10]
+    return ["--vars", json.dumps({"history_start_date": start})]
+
+
+def step_dbt_build(settings: Settings, engine: Engine, run_id: UUID, source_dir: Path | None = None, **_) -> dict:
     from dbt.cli.main import dbtRunner
 
     os.environ.update(dbt_env(settings))
     project = str(settings.dbt_dir)
     runner = dbtRunner()
-    seed = runner.invoke(["seed", "--project-dir", project, "--profiles-dir", project, "--quiet"])
+    common = ["--project-dir", project, "--profiles-dir", project, "--quiet", *dbt_vars(source_dir)]
+    seed = runner.invoke(["seed", *common])
     if not seed.success:
         raise RuntimeError(f"dbt seed failed: {seed.exception}")
-    res = runner.invoke(["build", "--project-dir", project, "--profiles-dir", project, "--quiet"])
+    res = runner.invoke(["build", *common])
     summary = _record_dbt_results(engine, run_id, settings.dbt_dir / "target" / "run_results.json")
     grant_readonly_select(engine, settings)
+    from app.ai.catalog import reset_catalog_cache
+    from app.ai.usage import invalidate_cache
+
+    summary["ai_cache_entries_invalidated"] = invalidate_cache(engine)
+    reset_catalog_cache()
     if not res.success:
         raise RuntimeError(f"dbt build reported failures: {json.dumps(summary)}")
     return summary
