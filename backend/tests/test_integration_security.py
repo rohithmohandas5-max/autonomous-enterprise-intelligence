@@ -58,15 +58,16 @@ def test_workbench_rejects_and_logs(engines):
 
 
 class FakeProvider:
-    """Scripted LLM: first proposes malicious SQL, then a valid query, then an answer."""
+    """Scripted LLM: proposes SQL plans in order, and returns ``answer`` for explanation requests."""
 
     name = "fake"
     model = "fake-model"
 
-    def __init__(self, plans, answer):
+    def __init__(self, plans, answer=None):
         self.plans = list(plans)
-        self.answer = answer
+        self.answer = answer or {}
         self.prompts = []
+        self.last_usage = None
 
     def generate_json(self, system, prompt, response_schema=None):
         self.prompts.append(prompt)
@@ -75,40 +76,80 @@ class FakeProvider:
         return self.answer
 
 
-def test_analyst_repairs_after_guard_rejection_and_grounds_answer(engines):
+@pytest.fixture
+def ai_isolation(engines):
+    """AI tests write to ops.ai_usage / ops.ai_response_cache; remove those rows so the real budget is untouched."""
+    eng = engines[0]
+    with eng.connect() as conn:
+        start_id = conn.execute(text("SELECT coalesce(max(id), 0) FROM ops.ai_usage")).scalar()
+        started = conn.execute(text("SELECT now()")).scalar()
+    yield
+    with eng.begin() as conn:
+        conn.execute(text("DELETE FROM ops.ai_usage WHERE id > :i"), {"i": start_id})
+        conn.execute(text("DELETE FROM ops.ai_response_cache WHERE created_at >= :t"), {"t": started})
+
+
+def _fresh(settings, **kw):
+    return settings.model_copy(update={"ai_cache_ttl_hours": 0, "ai_daily_request_budget": 10_000,
+                                       "ai_max_requests_per_minute": 10_000, **kw})
+
+
+def test_analyst_repairs_after_guard_rejection_with_one_repair(engines, ai_isolation):
     eng, ro, settings = engines
     with eng.connect() as conn:
         total = float(conn.execute(text("SELECT ROUND(SUM(net_sales), 2) FROM analytics.fact_sales WHERE is_revenue_order")).scalar())
     provider = FakeProvider(
         plans=[{"answerable": True, "reason": "", "approach": "x", "sql": "DROP TABLE analytics.fact_sales"},
                {"answerable": True, "reason": "", "approach": "sum",
-                "sql": "SELECT ROUND(SUM(net_sales), 2) AS total FROM analytics.fact_sales WHERE is_revenue_order"}],
-        answer={"answer": f"Total net sales were ${total:,.2f}.", "key_findings": [], "hypotheses": [], "caveats": [],
-                "suggested_followups": []})
-    out = analyst.ask(eng, ro, settings, provider, "What were total net sales?")
+                "sql": "SELECT ROUND(SUM(net_sales), 2) AS total FROM analytics.fact_sales WHERE is_revenue_order"}])
+    out = analyst.ask(eng, ro, _fresh(settings), provider, "What were total net sales?")
     assert out["status"] == "success"
     assert out["repair_attempts"][0]["error"].startswith("not_select")
     assert "rejected" in provider.prompts[1]  # the error was fed back
+    assert out["provider_requests"] == 2 and len(provider.prompts) == 2  # no separate answer request
+    assert out["explanation_mode"] == "deterministic"
     assert out["grounding"]["grounded"] is True
     assert out["evidence"]["result"]["rows"][0][0] == pytest.approx(total)
+    assert f"{total:,.2f}" in out["answer"]
 
 
-def test_analyst_flags_invented_numbers(engines):
+def test_normal_question_uses_exactly_one_request(engines, ai_isolation):
     eng, ro, settings = engines
+    provider = FakeProvider([{"answerable": True, "reason": "", "approach": "count",
+                              "sql": "SELECT region, COUNT(*) AS countries FROM analytics.dim_geography GROUP BY 1 ORDER BY 2 DESC"}])
+    out = analyst.ask(eng, ro, _fresh(settings), provider, "How many countries per region?")
+    assert out["status"] == "success" and out["provider_requests"] == 1 and len(provider.prompts) == 1
+    assert out["grounding"]["grounded"] is True
+    assert "Order history in the warehouse runs from" in provider.prompts[0]
+
+
+def test_explain_is_optional_and_flags_invented_numbers(engines, ai_isolation):
+    eng, ro, settings = engines
+    st = _fresh(settings, ai_cache_ttl_hours=1)
     provider = FakeProvider(
         plans=[{"answerable": True, "reason": "", "approach": "count", "sql": "SELECT COUNT(*) AS n FROM analytics.dim_geography"}],
         answer={"answer": "There are 9,999 countries and revenue grew 87%.", "key_findings": [], "hypotheses": [],
                 "caveats": [], "suggested_followups": []})
-    out = analyst.ask(eng, ro, settings, provider, "How many countries?")
-    assert out["grounding"]["grounded"] is False
-    assert "9,999" in out["grounding"]["ungrounded_numbers"]
+    out = analyst.ask(eng, ro, st, provider, "How many countries are there (explain test)?")
+    assert len(provider.prompts) == 1
+    exp = analyst.explain(eng, st, provider, out["response_id"])
+    assert len(provider.prompts) == 2 and exp["provider_requests"] == 1
+    assert exp["grounding"]["grounded"] is False and "9,999" in exp["grounding"]["ungrounded_numbers"]
+    again = analyst.explain(eng, st, provider, out["response_id"])  # stored: no new request
+    assert again["cached"] is True and len(provider.prompts) == 2
+    with pytest.raises(LookupError):
+        analyst.explain(eng, st, provider, "0" * 64)
 
 
-def test_analyst_unanswerable_and_persistent_failure(engines):
+def test_analyst_unanswerable_and_persistent_failure(engines, ai_isolation):
     eng, ro, settings = engines
-    p1 = FakeProvider([{"answerable": False, "reason": "No weather data", "approach": "", "sql": ""}], {})
-    assert analyst.ask(eng, ro, settings, p1, "Will it rain?")["status"] == "unanswerable"
+    st = _fresh(settings)
+    p1 = FakeProvider([{"answerable": False, "reason": "No weather data", "approach": "", "sql": ""}])
+    assert analyst.ask(eng, ro, st, p1, "Will it rain?")["status"] == "unanswerable"
     bad = {"answerable": True, "reason": "", "approach": "", "sql": "SELECT * FROM raw.orders"}
-    p2 = FakeProvider([bad, bad], {})
-    out = analyst.ask(eng, ro, settings, p2, "Show raw orders")
-    assert out["status"] == "failed" and len(out["attempts"]) == 2
+    p2 = FakeProvider([bad, bad, bad])
+    out = analyst.ask(eng, ro, st, p2, "Show raw orders")
+    assert out["status"] == "failed" and len(out["attempts"]) == 2 and len(p2.prompts) == 2  # 1 + one repair
+    p3 = FakeProvider([bad, bad])
+    out = analyst.ask(eng, ro, _fresh(settings, ai_max_repair_attempts=0), p3, "Show raw orders again")
+    assert len(p3.prompts) == 1

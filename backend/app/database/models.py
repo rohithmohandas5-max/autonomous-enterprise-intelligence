@@ -28,6 +28,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
@@ -333,6 +334,43 @@ class AiQueryLog(Base):
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     model: Mapped[str | None] = mapped_column(String(60))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AiUsage(Base):
+    """One row per AI analyst request outcome: provider calls (with token usage reported by the
+    provider) and requests served without a provider call (cache hits, refusals by AEIP's own limits)."""
+
+    __tablename__ = "ai_usage"
+    __table_args__ = (Index("ix_ops_ai_usage_created", "created_at"), {"schema": "ops"})
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    provider: Mapped[str] = mapped_column(String(30))
+    model: Mapped[str | None] = mapped_column(String(80))
+    purpose: Mapped[str] = mapped_column(String(30))  # plan | repair | explain | cache_hit | blocked
+    provider_call: Mapped[bool] = mapped_column(Boolean)
+    status: Mapped[str] = mapped_column(String(30))  # in_flight | success | rate_limited | unavailable | error | ...
+    http_status: Mapped[int | None] = mapped_column(Integer)
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    thought_tokens: Mapped[int | None] = mapped_column(Integer)
+    total_tokens: Mapped[int | None] = mapped_column(Integer)
+    tokens_estimated: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    retry_after_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+class AiResponseCache(Base):
+    __tablename__ = "ai_response_cache"
+    __table_args__ = {"schema": "ops"}
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    question: Mapped[str] = mapped_column(Text)
+    data_version: Mapped[str] = mapped_column(String(80))
+    model: Mapped[str | None] = mapped_column(String(80))
+    response: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    hits: Mapped[int] = mapped_column(Integer, server_default=text("0"))
 
 
 class ReportRun(Base):

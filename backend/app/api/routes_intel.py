@@ -6,7 +6,7 @@ import csv
 import io
 import logging
 import threading
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -16,9 +16,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from app.ai import analyst
+from app.ai import analyst, usage
 from app.ai.catalog import load_catalog
-from app.ai.provider import ProviderError, ProviderNotConfiguredError, get_provider
+from app.ai.provider import (
+    ProviderError,
+    ProviderNotConfiguredError,
+    ProviderRateLimitedError,
+    ProviderUnavailableError,
+    get_provider,
+)
+from app.ai.usage import BudgetExceededError
 from app.analytics import sql_library
 from app.analytics.filters import AnalyticsFilters
 from app.api.deps import engine_dep, filters_dep, readonly_engine_dep, require_admin, settings_dep
@@ -50,8 +57,25 @@ def anomalies(min_severity: Literal["low", "medium", "high", "critical"] = "medi
 
 
 # ------------------------------------------------------------------ AI analyst
+class AskContext(BaseModel):
+    """Optional dashboard filters; they are passed to the model and are part of the cache key."""
+
+    start_date: date | None = None
+    end_date: date | None = None
+    regions: list[str] = Field(default_factory=list, max_length=50)
+    categories: list[str] = Field(default_factory=list, max_length=50)
+    segments: list[str] = Field(default_factory=list, max_length=50)
+    channels: list[str] = Field(default_factory=list, max_length=50)
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=analyst.MAX_QUESTION_LENGTH)
+    context: AskContext | None = None
+    use_cache: bool = True
+
+
+class ExplainRequest(BaseModel):
+    response_id: str = Field(min_length=64, max_length=64, pattern="^[0-9a-f]{64}$")
 
 
 class SqlRequest(BaseModel):
@@ -67,8 +91,16 @@ def ai_status(settings: Settings = Depends(settings_dep)) -> dict:
         "model": settings.gemini_model if settings.gemini_configured else None,
         "message": None if settings.gemini_configured else
         "Natural-language questions need GEMINI_API_KEY in the backend environment. The SQL workbench works without it.",
-        "limits": {"timeout_seconds": settings.ai_query_timeout_seconds, "max_rows": settings.ai_max_result_rows},
+        "limits": {"timeout_seconds": settings.ai_query_timeout_seconds, "max_rows": settings.ai_max_result_rows,
+                   "daily_request_budget": settings.ai_daily_request_budget,
+                   "max_requests_per_minute": settings.ai_max_requests_per_minute},
     }
+
+
+@router.get("/ai/usage", tags=["ai analyst"])
+def ai_usage(engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)) -> dict:
+    """AEIP's own accounting of AI requests and tokens (not Google's remaining quota)."""
+    return usage.usage_summary(engine, settings)
 
 
 @router.get("/ai/schema", tags=["ai analyst"])
@@ -78,17 +110,59 @@ def ai_schema(ro: Engine = Depends(readonly_engine_dep)) -> dict:
                        for s, ts in sorted(cat.tables.items()) for t, cols in sorted(ts.items())]}
 
 
+def _ai_error(status_code: int, code: str, message: str, question: str | None = None,
+              retry_at: datetime | None = None) -> HTTPException:
+    detail: dict = {"code": code, "message": message}
+    headers = None
+    if retry_at is not None:
+        detail["retry_at"] = retry_at.isoformat()
+        wait = max(1, int((retry_at - datetime.now(UTC)).total_seconds()) + 1)
+        headers = {"Retry-After": str(wait)}
+    if question is not None:
+        detail["fallback"] = {"suggested_queries": analyst.suggest_library_queries(question),
+                              "message": "Related analyses from the SQL library run without the AI model."}
+    return HTTPException(status_code, detail=detail, headers=headers)
+
+
+def _run_ai(fn, question: str | None):
+    try:
+        return fn()
+    except BudgetExceededError as exc:
+        raise _ai_error(429, exc.code, exc.message, question, exc.retry_at) from exc
+    except ProviderRateLimitedError as exc:
+        raise _ai_error(429, "ai_rate_limited", "The Gemini API rate limit or quota was reached. "
+                        "AEIP will not call it again before the time shown.", question,
+                        getattr(exc, "retry_at", None)) from exc
+    except ProviderUnavailableError as exc:
+        raise _ai_error(503, "ai_provider_unavailable", str(exc), question, getattr(exc, "retry_at", None)) from exc
+    except ProviderError as exc:
+        raise _ai_error(502, "ai_provider_error", str(exc), question) from exc
+
+
 @router.post("/ai/ask", tags=["ai analyst"])
 def ai_ask(req: AskRequest, engine: Engine = Depends(engine_dep), ro: Engine = Depends(readonly_engine_dep),
            settings: Settings = Depends(settings_dep)) -> dict:
     try:
         provider = get_provider(settings)
     except ProviderNotConfiguredError as exc:
-        raise HTTPException(503, detail={"code": "ai_not_configured", "message": str(exc)}) from exc
+        raise _ai_error(503, "ai_not_configured", str(exc), req.question) from exc
+    context = req.context.model_dump(mode="json") if req.context else None
+    return _run_ai(lambda: analyst.ask(engine, ro, settings, provider, req.question, context, req.use_cache),
+                   req.question)
+
+
+@router.post("/ai/explain", tags=["ai analyst"])
+def ai_explain(req: ExplainRequest, engine: Engine = Depends(engine_dep),
+               settings: Settings = Depends(settings_dep)) -> dict:
+    """Optional AI-written interpretation of an answer already shown (one extra provider request)."""
     try:
-        return analyst.ask(engine, ro, settings, provider, req.question)
-    except ProviderError as exc:
-        raise HTTPException(502, detail={"code": "ai_provider_error", "message": str(exc)}) from exc
+        provider = get_provider(settings)
+    except ProviderNotConfiguredError as exc:
+        raise _ai_error(503, "ai_not_configured", str(exc)) from exc
+    try:
+        return _run_ai(lambda: analyst.explain(engine, settings, provider, req.response_id), None)
+    except LookupError as exc:
+        raise HTTPException(404, detail={"code": "answer_not_found", "message": str(exc)}) from exc
 
 
 @router.post("/ai/sql", tags=["ai analyst"])
