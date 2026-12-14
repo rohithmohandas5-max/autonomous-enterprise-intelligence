@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     # Exact API identifier, verified with models.list (AI Studio label "Gemini 3.5 Flash-Lite").
     gemini_model: str = "gemini-3.5-flash-lite"
+    # API base URL. Only HTTPS, or a loopback mock (http://127.0.0.1:…) used by load tests, is accepted.
+    gemini_base_url: str = "https://generativelanguage.googleapis.com"
     gemini_timeout_seconds: int = Field(default=45, ge=5, le=120)
     gemini_max_output_tokens: int = Field(default=2048, ge=256, le=16384)
     ai_query_timeout_seconds: int = Field(default=10, ge=1, le=60)
@@ -92,12 +94,26 @@ class Settings(BaseSettings):
     ai_breaker_window_s: int = Field(default=300, ge=30, le=3600)
     ai_breaker_open_s: int = Field(default=60, ge=10, le=3600)
 
+    # In-process cache of KPI and root-cause results, keyed by warehouse build; 0 disables.
+    analytics_cache_ttl_s: int = Field(default=900, ge=0, le=86400)
+
     data_seed: int = 42
     data_scale: float = 1.0
     # Last day of the synthetic history. Empty = the date on which the data is generated.
     data_end_date: date | None = None
     data_history_years: int = Field(default=4, ge=2, le=10)
     use_holiday_api: bool = True
+
+    @field_validator("gemini_base_url")
+    @classmethod
+    def _safe_gemini_url(cls, v: str) -> str:
+        from urllib.parse import urlparse
+
+        u = urlparse(v.strip())
+        loopback = u.hostname in ("127.0.0.1", "localhost", "::1")
+        if u.scheme != "https" and not (u.scheme == "http" and loopback):
+            raise ValueError("GEMINI_BASE_URL must use https (plain http is allowed only for a loopback mock)")
+        return v.strip().rstrip("/")
 
     @field_validator("data_end_date", mode="before")
     @classmethod

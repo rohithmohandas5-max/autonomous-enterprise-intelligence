@@ -353,3 +353,13 @@ def test_api_maps_open_breaker_to_503_with_retry_after(engines, client, monkeypa
         app.dependency_overrides.clear()
     assert r.status_code == 503 and r.json()["detail"]["code"] == "ai_circuit_open"
     assert int(r.headers["retry-after"]) >= 1 and r.json()["detail"]["fallback"]["suggested_queries"]
+
+
+def test_outage_cooldown_is_reported_as_unavailability_not_rate_limit(engines, no_sleep):
+    eng, ro, settings = engines
+    st = _settings(settings, ai_max_retries=0, ai_breaker_failure_threshold=50)
+    with pytest.raises(ProviderUnavailableError):
+        analyst.ask(eng, ro, st, ScriptedProvider(ProviderUnavailableError("down", 503)), "q outage")
+    with pytest.raises(usage.BudgetExceededError) as exc:
+        analyst.ask(eng, ro, st, ScriptedProvider(), "q during outage cooldown")
+    assert exc.value.code == "ai_provider_cooling_down"

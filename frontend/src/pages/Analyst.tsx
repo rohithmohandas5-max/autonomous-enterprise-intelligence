@@ -99,6 +99,7 @@ export const AI_ERROR_TITLES: Record<string, string> = {
   ai_daily_budget_exhausted: "Daily AI budget used up",
   ai_circuit_open: "AI requests are paused after repeated provider failures",
   ai_provider_unavailable: "Gemini is temporarily unavailable",
+  ai_provider_cooling_down: "Gemini was unavailable; retrying shortly",
   ai_provider_error: "Gemini returned an error",
   rate_limited: "Too many requests",
 };

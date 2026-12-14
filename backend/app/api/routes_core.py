@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from app.analytics import sql_library
+from app.analytics import result_cache, sql_library
 from app.analytics.filters import AnalyticsFilters
 from app.analytics.kpi_engine import KPI_REGISTRY, compute_kpis
 from app.api.deps import engine_dep, filters_dep, readonly_engine_dep, settings_dep
@@ -132,12 +132,13 @@ def kpi_definitions() -> list[dict]:
 
 @router.get("/kpis", tags=["kpis"])
 def kpis(ids: list[str] = Query(default=[]), f: AnalyticsFilters = Depends(filters_dep),
-         engine: Engine = Depends(engine_dep)) -> dict:
+         engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)) -> dict:
     known = {k.id for k in KPI_REGISTRY}
     unknown = set(ids) - known
     if unknown:
         raise HTTPException(422, detail=f"Unknown KPI id(s): {sorted(unknown)}")
-    return compute_kpis(engine, f, ids or None)
+    return result_cache.cached(engine, "kpis", {"f": f.model_dump(mode="json"), "ids": sorted(ids)},
+                               settings.analytics_cache_ttl_s, lambda: compute_kpis(engine, f, ids or None))
 
 
 # ------------------------------------------------------------------ analytics

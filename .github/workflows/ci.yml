@@ -54,7 +54,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Lint (ruff)
-        run: ruff check backend data_pipeline scripts sql tests
+        run: ruff check backend data_pipeline scripts sql tests loadtest
       - name: Unit tests
         run: pytest -m "not integration" -q
       - name: Build warehouse (generate, ingest, validate, dbt build + tests, models, reports)

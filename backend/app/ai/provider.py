@@ -112,10 +112,12 @@ class GeminiProvider:
     endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     def __init__(self, api_key: str, model: str, timeout_s: float = 45.0, max_output_tokens: int = 2048,
-                 client: httpx.Client | None = None):
+                 client: httpx.Client | None = None, base_url: str | None = None):
         if not api_key:
             raise ProviderNotConfiguredError("GEMINI_API_KEY is not set")
         self._key = api_key
+        if base_url:
+            self.endpoint = base_url.rstrip("/") + "/v1beta/models/{model}:generateContent"
         self.model = model
         self.max_output_tokens = max_output_tokens
         self._client = client or httpx.Client(timeout=timeout_s)
@@ -169,6 +171,18 @@ class GeminiProvider:
                                 + (f" (finish reason {reason})" if reason else ""), 200) from exc
 
 
+_shared_client: httpx.Client | None = None
+
+
+def _client(timeout_s: float) -> httpx.Client:
+    """One pooled HTTP client per process (keep-alive to the API, bounded connections)."""
+    global _shared_client
+    if _shared_client is None or _shared_client.timeout.read != timeout_s:
+        _shared_client = httpx.Client(timeout=timeout_s, limits=httpx.Limits(max_connections=20,
+                                                                            max_keepalive_connections=10))
+    return _shared_client
+
+
 def get_provider(settings: Settings) -> LLMProvider:
     if not settings.gemini_configured:
         raise ProviderNotConfiguredError(
@@ -178,5 +192,5 @@ def get_provider(settings: Settings) -> LLMProvider:
         )
     assert settings.gemini_api_key is not None
     return GeminiProvider(settings.gemini_api_key.get_secret_value(), settings.gemini_model,
-                          timeout_s=settings.gemini_timeout_seconds,
-                          max_output_tokens=settings.gemini_max_output_tokens)
+                          timeout_s=settings.gemini_timeout_seconds, client=_client(settings.gemini_timeout_seconds),
+                          max_output_tokens=settings.gemini_max_output_tokens, base_url=settings.gemini_base_url)

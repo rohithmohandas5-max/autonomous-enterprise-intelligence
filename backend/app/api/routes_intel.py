@@ -26,7 +26,7 @@ from app.ai.provider import (
     get_provider,
 )
 from app.ai.usage import BudgetExceededError
-from app.analytics import sql_library
+from app.analytics import result_cache, sql_library
 from app.analytics.filters import AnalyticsFilters
 from app.api.deps import engine_dep, filters_dep, readonly_engine_dep, settings_dep
 from app.auth import service as auth
@@ -131,7 +131,7 @@ def _run_ai(fn, question: str | None):
     try:
         return fn()
     except BudgetExceededError as exc:
-        code = 503 if exc.code == "ai_circuit_open" else 429
+        code = 503 if exc.code in ("ai_circuit_open", "ai_provider_cooling_down") else 429
         raise _ai_error(code, exc.code, exc.message, question, exc.retry_at) from exc
     except ProviderRateLimitedError as exc:
         raise _ai_error(429, "ai_rate_limited", "The Gemini API rate limit or quota was reached. "
@@ -190,7 +190,7 @@ class RcaRequest(BaseModel):
 
 
 @router.post("/rca", tags=["insights"])
-def rca(req: RcaRequest, engine: Engine = Depends(engine_dep)) -> dict:
+def rca(req: RcaRequest, engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)) -> dict:
     try:
         f = AnalyticsFilters(**req.model_dump(include={"start_date", "end_date", "regions", "categories",
                                                         "segments", "channels"}))
@@ -200,7 +200,9 @@ def rca(req: RcaRequest, engine: Engine = Depends(engine_dep)) -> dict:
         raise HTTPException(422, detail="Provide both baseline_start and baseline_end, or neither")
     if req.baseline_start and req.baseline_end and req.baseline_start > req.baseline_end:
         raise HTTPException(422, detail="baseline_start must be on or before baseline_end")
-    return rca_service.analyse_change(engine, f, req.comparison, req.baseline_start, req.baseline_end)
+    return result_cache.cached(
+        engine, "rca", req.model_dump(mode="json"), settings.analytics_cache_ttl_s,
+        lambda: rca_service.analyse_change(engine, f, req.comparison, req.baseline_start, req.baseline_end))
 
 
 # ------------------------------------------------------------------ scenarios (hypothetical)

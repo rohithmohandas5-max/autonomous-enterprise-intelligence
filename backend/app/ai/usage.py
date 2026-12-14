@@ -98,15 +98,20 @@ def _reserve(engine: Engine, settings: Settings, provider: LLMProvider, purpose:
             SELECT count(*) FILTER (WHERE provider_call AND created_at > now() - interval '60 seconds') AS minute,
                    count(*) FILTER (WHERE provider_call AND created_at >= {_DAY_START_SQL}) AS today,
                    max(retry_after_at) FILTER (WHERE retry_after_at > now()) AS cooldown,
+                   bool_or(status = 'rate_limited') FILTER (WHERE retry_after_at > now()) AS cooldown_from_429,
                    min(created_at) FILTER (WHERE provider_call AND created_at > now() - interval '60 seconds')
                        AS oldest_in_minute
             FROM ops.ai_usage WHERE created_at >= least({_DAY_START_SQL}, now() - interval '1 day')""")).mappings().one()
         blocked: tuple[str, str, datetime | None] | None = _breaker_state(conn, settings)
         if blocked:
             pass
-        elif row["cooldown"] is not None:
+        elif row["cooldown"] is not None and row["cooldown_from_429"]:
             blocked = ("ai_rate_limited", "The Gemini API asked AEIP to slow down. AI questions resume at the time "
                        "shown; dashboards and the SQL workbench keep working.", row["cooldown"])
+        elif row["cooldown"] is not None:
+            blocked = ("ai_provider_cooling_down", "The Gemini API was unavailable a moment ago, so AEIP is waiting "
+                       "briefly before calling it again. Dashboards and the SQL workbench keep working.",
+                       row["cooldown"])
         elif settings.ai_daily_request_budget <= 0 or row["today"] >= settings.ai_daily_request_budget:
             blocked = ("ai_daily_budget_exhausted",
                        f"AEIP's daily AI budget of {settings.ai_daily_request_budget} requests is used up. It resets "

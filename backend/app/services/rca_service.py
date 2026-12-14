@@ -46,17 +46,42 @@ def _totals(conn, f: AnalyticsFilters, p: Period) -> dict:
     return d
 
 
-def _by_dimension(conn, f: AnalyticsFilters, cur: Period, base: Period, col: str, limit: int = 12) -> list[dict]:
+# Breakdowns computed by analyse_change, in one scan of fact_sales (GROUPING SETS).
+_BREAKDOWNS = {**DIMENSIONS, "region_category": "s.region || ' / ' || s.category", "product": "p.product_name"}
+_LIMITS = {"region_category": 10, "product": 10}
+
+
+def _by_dimensions(conn, f: AnalyticsFilters, cur: Period, base: Period) -> dict[str, list[dict]]:
+    """Every breakdown of analyse_change from a single pass over the two periods' rows.
+
+    Equivalent to one ``GROUP BY`` per breakdown (same members, sums and distinct order counts), but the
+    fact table is read once instead of seven times.
+    """
     sf = build_filter(f, "s", date_col=None, period=None)
+    names = list(_BREAKDOWNS)
+    exprs = [_BREAKDOWNS[n] for n in names]
+    select_cols = ", ".join(f"{e} AS k{i}" for i, e in enumerate(exprs))
+    sets = ", ".join(f"({e})" for e in exprs)
     rows = conn.execute(text(f"""
-        SELECT {col} AS member,
+        SELECT GROUPING({", ".join(exprs)}) AS g, {select_cols},
                COALESCE(SUM(s.net_sales) FILTER (WHERE s.order_date BETWEEN :c0 AND :c1), 0) AS current,
                COALESCE(SUM(s.net_sales) FILTER (WHERE s.order_date BETWEEN :b0 AND :b1), 0) AS baseline,
                COUNT(DISTINCT s.order_id) FILTER (WHERE s.order_date BETWEEN :c0 AND :c1) AS current_orders,
                COUNT(DISTINCT s.order_id) FILTER (WHERE s.order_date BETWEEN :b0 AND :b1) AS baseline_orders
-        FROM analytics.fact_sales s
+        FROM analytics.fact_sales s LEFT JOIN analytics.dim_product p ON p.product_id = s.product_id
         WHERE s.is_revenue_order AND (s.order_date BETWEEN :c0 AND :c1 OR s.order_date BETWEEN :b0 AND :b1) {sf.sql()}
-        GROUP BY 1"""), {**sf.params, "c0": cur.start, "c1": cur.end, "b0": base.start, "b1": base.end}).mappings().all()
+        GROUP BY GROUPING SETS ({sets})"""),
+        {**sf.params, "c0": cur.start, "c1": cur.end, "b0": base.start, "b1": base.end}).mappings().all()
+    full = (1 << len(names)) - 1
+    which = {full & ~(1 << (len(names) - 1 - i)): i for i in range(len(names))}  # GROUPING bit = 0 when grouped
+    grouped: dict[str, list] = {n: [] for n in names}
+    for r in rows:
+        i = which[r["g"]]
+        grouped[names[i]].append({**r, "member": r[f"k{i}"]})
+    return {n: _rank(grouped[n], _LIMITS.get(n, 12)) for n in names}
+
+
+def _rank(rows: list, limit: int) -> list[dict]:
     total_delta = sum(float(r["current"]) - float(r["baseline"]) for r in rows)
     out = []
     for r in rows:
@@ -150,11 +175,9 @@ def analyse_change(engine: Engine, f: AnalyticsFilters,
             inter = delta - vol - rate
         else:
             vol = rate = inter = None
-        dims = {d: _by_dimension(conn, f, cur, base, col) for d, col in DIMENSIONS.items()}
-        rc = _by_dimension(conn, f, cur, base, "s.region || ' / ' || s.category", limit=10)
-        products = _by_dimension(conn, f, cur, base,
-                                 "(SELECT product_name FROM analytics.dim_product p WHERE p.product_id = s.product_id)",
-                                 limit=10)
+        breakdowns = _by_dimensions(conn, f, cur, base)
+        dims = {d: breakdowns[d] for d in DIMENSIONS}
+        rc, products = breakdowns["region_category"], breakdowns["product"]
         top_cats = [r["member"] for r in dims["category"][:3]]
         top_regs = [r["member"] for r in dims["region"][:3]]
         signals = _signals(conn, f, cur, base, top_cats, top_regs)

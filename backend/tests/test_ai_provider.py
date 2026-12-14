@@ -108,3 +108,29 @@ def test_library_fallback_suggests_related_analyses():
     ids = [q["id"] for q in suggest_library_queries("Which region had the highest net sales growth?")]
     assert ids and any("region" in i or "geo" in i or "growth" in i for i in ids)
     assert suggest_library_queries("the of and") == []
+
+
+def test_base_url_must_be_https_or_loopback():
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+
+    base = {"postgres_password": "x", "readonly_db_password": "y"}
+    assert Settings(**base, gemini_base_url="http://127.0.0.1:8099/").gemini_base_url == "http://127.0.0.1:8099"
+    assert Settings(**base).gemini_base_url.startswith("https://generativelanguage.googleapis.com")
+    for bad in ("http://example.com", "ftp://127.0.0.1", "http://10.0.0.5:8080"):
+        with pytest.raises(ValidationError):
+            Settings(**base, gemini_base_url=bad)
+
+
+def test_custom_base_url_is_used():
+    seen = {}
+
+    def handler(req):
+        seen["url"] = str(req.url)
+        return _ok({"a": 1})
+
+    p = GeminiProvider(KEY, "m", client=httpx.Client(transport=httpx.MockTransport(handler)),
+                       base_url="http://127.0.0.1:8099")
+    p.generate_json("s", "p")
+    assert seen["url"] == "http://127.0.0.1:8099/v1beta/models/m:generateContent"
