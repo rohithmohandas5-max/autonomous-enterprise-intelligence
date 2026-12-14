@@ -1,0 +1,15 @@
+{
+  "displayName": "AEIP: database CPU high",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "Cloud SQL CPU above 80% for 15 minutes",
+    "conditionThreshold": {
+      "filter": "metric.type=\"cloudsql.googleapis.com/database/cpu/utilization\" AND resource.type=\"cloudsql_database\"",
+      "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MEAN"}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 0.8, "duration": "900s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "documentation": {"content": "Sustained database CPU. Check slow queries (log_min_duration_statement=2000) and the pipeline job. Runbook: docs/OPERATIONS_RUNBOOK.md#database-pressure", "mimeType": "text/markdown"},
+  "notificationChannels": ["${CHANNEL}"]
+}

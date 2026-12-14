@@ -194,6 +194,15 @@ def _finish(engine: Engine, res: Reservation, status: str, usage: TokenUsage | N
         log.exception("Could not update ops.ai_usage")
 
 
+def _log_outcome(status: str, purpose: str, attempts: int, started: float, http_status: int | None) -> None:
+    """One structured line per provider call (Cloud Logging metrics read ``jsonPayload.ai``). No prompt text."""
+    ms = round((time.perf_counter() - started) * 1000)
+    (log.info if status == "success" else log.warning)(
+        "AI provider call %s after %d attempt(s), %dms", status, attempts, ms,
+        extra={"ai": {"status": status, "purpose": purpose, "attempts": attempts, "latency_ms": ms,
+                      "http_status": http_status}})
+
+
 def call_provider(engine: Engine, settings: Settings, provider: LLMProvider, purpose: str,
                   system: str, prompt: str, schema: dict | None) -> dict:
     """One budgeted provider request, with bounded retries of transient failures.
@@ -228,19 +237,23 @@ def call_provider(engine: Engine, settings: Settings, provider: LLMProvider, pur
             _finish(engine, res, status, http_status=exc.http_status, retry_after_at=retry_at, error=str(exc))
             exc.retry_at = retry_at  # type: ignore[attr-defined]
             exc.attempts = attempt + 1  # type: ignore[attr-defined]
+            _log_outcome(status, purpose, attempt + 1, started, exc.http_status)
             raise
         except ProviderError as exc:
             _finish(engine, res, "error", usage=getattr(provider, "last_usage", None), http_status=exc.http_status,
                     error=str(exc))
+            _log_outcome("error", purpose, attempt + 1, started, exc.http_status)
             raise
         except Exception as exc:
             _finish(engine, res, "error", error=type(exc).__name__)
+            _log_outcome("error", purpose, attempt + 1, started, None)
             raise
         usage = getattr(provider, "last_usage", None)
         if usage is None or usage.total_tokens is None:
             usage = TokenUsage(estimate_tokens(system, prompt), estimate_tokens(json.dumps(out)), None, None, True)
             usage.total_tokens = (usage.prompt_tokens or 0) + (usage.output_tokens or 0)
         _finish(engine, res, "success", usage=usage, http_status=200)
+        _log_outcome("success", purpose, attempt + 1, started, 200)
         return out
 
 

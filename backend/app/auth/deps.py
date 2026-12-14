@@ -75,4 +75,14 @@ require_admin_role = require_role("admin")
 
 
 def client_ip(request: Request) -> str | None:
+    """Client address for rate limits and the audit log.
+
+    Behind ``TRUSTED_PROXY_HOPS`` proxies, take the entry the outermost trusted proxy appended to
+    X-Forwarded-For (counted from the right); entries further left are client-supplied and ignored.
+    """
+    hops = get_settings().trusted_proxy_hops
+    if hops:
+        parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(parts) >= hops:
+            return parts[-hops][:64]
     return request.client.host if request.client else None

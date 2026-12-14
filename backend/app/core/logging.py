@@ -55,7 +55,7 @@ class JsonFormatter(logging.Formatter):
             "time": datetime.fromtimestamp(record.created, UTC).isoformat(),
             "logger": record.name,
         }
-        for key in ("http", "request_id", "user", "event"):
+        for key in ("http", "request_id", "user", "event", "ai"):
             value = getattr(record, key, None)
             if value is not None:
                 entry[key] = value

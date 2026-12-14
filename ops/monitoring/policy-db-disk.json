@@ -1,0 +1,15 @@
+{
+  "displayName": "AEIP: database disk above 85%",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "Cloud SQL disk utilisation above 85%",
+    "conditionThreshold": {
+      "filter": "metric.type=\"cloudsql.googleapis.com/database/disk/utilization\" AND resource.type=\"cloudsql_database\"",
+      "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_MAX"}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 0.85, "duration": "600s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "documentation": {"content": "Storage auto-increase is on, but growth adds cost. Check table sizes and ops.* retention. Runbook: docs/OPERATIONS_RUNBOOK.md#database-pressure", "mimeType": "text/markdown"},
+  "notificationChannels": ["${CHANNEL}"]
+}

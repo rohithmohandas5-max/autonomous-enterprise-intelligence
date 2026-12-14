@@ -105,3 +105,36 @@ def test_security_headers():
     spa = security_headers("/", production=False)
     assert "script-src 'self'" in spa["Content-Security-Policy"] and "Strict-Transport-Security" not in spa
     assert "unsafe-eval" not in spa["Content-Security-Policy"]
+
+
+def test_database_urls_support_cloud_sql_unix_sockets():
+    from pydantic import SecretStr
+
+    from app.core.config import Settings
+
+    s = Settings(postgres_password=SecretStr("o"), readonly_db_password=SecretStr("r"), app_db_user="aeip_app",
+                 app_db_password=SecretStr("a"), postgres_host="/cloudsql/proj:asia-south1:aeip-pg")
+    url = s.app_database_url
+    assert url.username == "aeip_app" and url.host is None
+    assert url.query["host"] == "/cloudsql/proj:asia-south1:aeip-pg"
+    tcp = Settings(postgres_password=SecretStr("o"), readonly_db_password=SecretStr("r"), postgres_host="db", app_db_user="",
+                   postgres_sslmode="require")
+    assert tcp.database_url.host == "db" and tcp.database_url.query["sslmode"] == "require"
+    assert tcp.app_database_url.username == tcp.postgres_user  # no runtime role -> owner
+
+
+def test_client_ip_ignores_spoofed_forwarded_for(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.auth import deps
+
+    def req(xff=None):
+        headers = {"x-forwarded-for": xff} if xff else {}
+        return SimpleNamespace(headers=headers, client=SimpleNamespace(host="169.254.1.1"))
+
+    monkeypatch.setattr(deps, "get_settings", lambda: SimpleNamespace(trusted_proxy_hops=0))
+    assert deps.client_ip(req("6.6.6.6")) == "169.254.1.1"  # no trusted proxy: header ignored
+    monkeypatch.setattr(deps, "get_settings", lambda: SimpleNamespace(trusted_proxy_hops=1))
+    assert deps.client_ip(req("6.6.6.6, 203.0.113.9")) == "203.0.113.9"  # client-forged prefix ignored
+    assert deps.client_ip(req("203.0.113.9")) == "203.0.113.9"
+    assert deps.client_ip(req()) == "169.254.1.1"  # header missing: socket peer

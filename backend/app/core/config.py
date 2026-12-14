@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     log_format: str = ""
     # Directory of the built SPA (frontend/dist). When set, the API also serves the web app (same origin).
     frontend_dist_dir: str = ""
+    # Number of trusted reverse proxies in front of the API that append to X-Forwarded-For. 0 (default):
+    # use the socket peer. Cloud Run: 1 (Google's front end appends the real client address last).
+    # Never trust the left-most entry: the client controls it.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     admin_api_key: SecretStr | None = None
     # Public base URL of the web app, used to build invitation / reset links (e.g. https://aeip-xyz.a.run.app).
@@ -144,12 +148,15 @@ class Settings(BaseSettings):
 
     def _url(self, user: str, password: SecretStr | None, database: str | None = None) -> URL:
         query = {"sslmode": self.postgres_sslmode} if self.postgres_sslmode else {}
+        socket_dir = self.postgres_host.startswith("/")  # e.g. Cloud Run's /cloudsql/PROJECT:REGION:INSTANCE
+        if socket_dir:
+            query["host"] = self.postgres_host
         return URL.create(
             "postgresql+psycopg",
             username=user,
             password=password.get_secret_value() if password else None,
-            host=self.postgres_host,
-            port=self.postgres_port,
+            host=None if socket_dir else self.postgres_host,
+            port=None if socket_dir else self.postgres_port,
             database=database or self.postgres_db,
             query=query,
         )

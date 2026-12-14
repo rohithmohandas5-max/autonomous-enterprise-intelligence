@@ -363,3 +363,15 @@ def test_outage_cooldown_is_reported_as_unavailability_not_rate_limit(engines, n
     with pytest.raises(usage.BudgetExceededError) as exc:
         analyst.ask(eng, ro, st, ScriptedProvider(), "q during outage cooldown")
     assert exc.value.code == "ai_provider_cooling_down"
+
+
+def test_each_provider_call_logs_one_structured_outcome(engines, no_sleep, caplog):
+    eng, ro, settings = engines
+    st = _settings(settings, ai_max_retries=1, ai_breaker_failure_threshold=50)
+    caplog.set_level("INFO", logger=usage.log.name)
+    with pytest.raises(ProviderUnavailableError):
+        analyst.ask(eng, ro, st, ScriptedProvider(ProviderUnavailableError("down", 503),
+                                                  ProviderUnavailableError("down", 503)), "q structured log")
+    outcomes = [r.ai for r in caplog.records if hasattr(r, "ai")]
+    assert outcomes == [{**outcomes[0], "status": "unavailable", "attempts": 2, "http_status": 503}]
+    assert "q structured log" not in caplog.text  # the question is never logged

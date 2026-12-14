@@ -20,7 +20,7 @@ from app.api.routes_auth import router as auth_router
 from app.api.routes_core import public_router
 from app.api.routes_core import router as core_router
 from app.api.routes_intel import router as intel_router
-from app.auth.deps import CSRF_HEADER, require_viewer
+from app.auth.deps import CSRF_HEADER, client_ip, require_viewer
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.security import enforce, security_headers
@@ -58,7 +58,7 @@ async def request_context(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") and not path.startswith("/api/v1/health"):
         try:
-            enforce("api", request.client.host if request.client else None, settings.rate_limit_per_minute)
+            enforce("api", client_ip(request), settings.rate_limit_per_minute)
         except HTTPException as exc:
             response = JSONResponse(status_code=429, content={"detail": exc.detail}, headers=exc.headers)
         else:

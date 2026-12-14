@@ -1,0 +1,15 @@
+{
+  "displayName": "AEIP: server errors (5xx)",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "More than 10 responses with status >= 500 in 5 minutes",
+    "conditionThreshold": {
+      "filter": "metric.type=\"logging.googleapis.com/user/aeip_api_5xx\" AND resource.type=\"cloud_run_revision\"",
+      "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM"}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 10, "duration": "0s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "documentation": {"content": "The API returned more than 10 server errors in 5 minutes (503 from an open AI circuit is excluded: see the AI policy). Runbook: docs/OPERATIONS_RUNBOOK.md#server-errors", "mimeType": "text/markdown"},
+  "notificationChannels": ["${CHANNEL}"]
+}

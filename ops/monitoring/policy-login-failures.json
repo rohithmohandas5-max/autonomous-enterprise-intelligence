@@ -1,0 +1,15 @@
+{
+  "displayName": "AEIP: many failed sign-ins",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "More than 30 failed sign-ins in 10 minutes",
+    "conditionThreshold": {
+      "filter": "metric.type=\"logging.googleapis.com/user/aeip_login_failures\" AND resource.type=\"cloud_run_revision\"",
+      "aggregations": [{"alignmentPeriod": "600s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM"}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 30, "duration": "0s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "documentation": {"content": "Possible password guessing. Accounts lock after 5 failures and sign-in is rate limited per address. Runbook: docs/OPERATIONS_RUNBOOK.md#suspicious-sign-ins", "mimeType": "text/markdown"},
+  "notificationChannels": ["${CHANNEL}"]
+}

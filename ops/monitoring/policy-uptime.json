@@ -1,0 +1,16 @@
+{
+  "displayName": "AEIP: service not ready (uptime check failing)",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "Readiness check failing from 2+ regions",
+    "conditionThreshold": {
+      "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"${UPTIME_CHECK_ID}\"",
+      "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_NEXT_OLDER",
+                        "crossSeriesReducer": "REDUCE_COUNT_FALSE", "groupByFields": ["resource.label.host"]}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 1, "duration": "300s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "documentation": {"content": "Readiness (/api/v1/health/ready) failed from at least two checker regions for 5 minutes. Runbook: docs/OPERATIONS_RUNBOOK.md#service-down", "mimeType": "text/markdown"},
+  "notificationChannels": ["${CHANNEL}"]
+}

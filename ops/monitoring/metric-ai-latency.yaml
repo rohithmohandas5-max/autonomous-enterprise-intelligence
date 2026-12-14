@@ -1,0 +1,16 @@
+# Distribution of Gemini call latency (one entry per provider call; see app/ai/usage._log_outcome).
+filter: >-
+  resource.type="cloud_run_revision" AND jsonPayload.ai.latency_ms>=0
+description: AEIP Gemini call latency (ms), all outcomes
+metricDescriptor:
+  metricKind: DELTA
+  valueType: DISTRIBUTION
+  unit: ms
+  labels:
+    - key: status
+      valueType: STRING
+valueExtractor: EXTRACT(jsonPayload.ai.latency_ms)
+labelExtractors:
+  status: EXTRACT(jsonPayload.ai.status)
+bucketOptions:
+  exponentialBuckets: {numFiniteBuckets: 20, growthFactor: 1.6, scale: 50}

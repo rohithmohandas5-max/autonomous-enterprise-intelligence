@@ -1,0 +1,121 @@
+# Deploy AEIP to Google Cloud Run. Manual only (workflow_dispatch): nothing deploys on push.
+#
+# Authentication is Workload Identity Federation: no service-account key exists anywhere.
+# Configure these repository *variables* (Settings → Secrets and variables → Actions → Variables);
+# none of them is secret, and no secret values are needed by this workflow:
+#   GCP_PROJECT_ID        e.g. aeip-prod-123456
+#   GCP_REGION            asia-south1
+#   GCP_WIF_PROVIDER      projects/<number>/locations/global/workloadIdentityPools/github/providers/aeip-repo
+#   GCP_DEPLOY_SA         aeip-deployer@<project>.iam.gserviceaccount.com
+#   AR_REPOSITORY         aeip                    (Artifact Registry Docker repository)
+#   CLOUD_RUN_SERVICE     aeip                    (service, created once by scripts/cloud/provision.sh)
+#   CLOUD_RUN_JOB         aeip-pipeline           (job running migrations / pipeline steps)
+#
+# Release safety: the new revision is deployed with no traffic, checked on its own tagged URL, and
+# only then receives 100% of traffic. A failed check leaves the previous revision serving.
+
+name: Deploy (Cloud Run)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_migrations:
+        description: Run database migrations (pipeline job, --bootstrap-only) before switching traffic
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation
+
+concurrency:
+  group: deploy-cloud-run
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.AR_REPOSITORY }}/aeip:${{ github.sha }}
+
+jobs:
+  deploy:
+    name: Build, check and release
+    runs-on: ubuntu-latest
+    environment: production # add required reviewers on this environment for a manual approval gate
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check configuration
+        run: |
+          for v in GCP_PROJECT_ID GCP_REGION GCP_WIF_PROVIDER GCP_DEPLOY_SA AR_REPOSITORY CLOUD_RUN_SERVICE CLOUD_RUN_JOB; do
+            [ -n "$(printenv "VAR_$v")" ] || { echo "::error::Repository variable $v is not set"; exit 1; }
+          done
+        env:
+          VAR_GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          VAR_GCP_REGION: ${{ vars.GCP_REGION }}
+          VAR_GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          VAR_GCP_DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA }}
+          VAR_AR_REPOSITORY: ${{ vars.AR_REPOSITORY }}
+          VAR_CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+          VAR_CLOUD_RUN_JOB: ${{ vars.CLOUD_RUN_JOB }}
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -f docker/cloudrun.Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Run migrations (Cloud Run job)
+        if: ${{ inputs.run_migrations }}
+        run: |
+          gcloud run jobs update "${{ vars.CLOUD_RUN_JOB }}" --region "${{ vars.GCP_REGION }}" --image "$IMAGE" \
+            --args="scripts/run_pipeline.py,--bootstrap-only" --quiet
+          gcloud run jobs execute "${{ vars.CLOUD_RUN_JOB }}" --region "${{ vars.GCP_REGION }}" --wait
+
+      - name: Deploy a revision without traffic
+        id: candidate
+        run: |
+          gcloud run deploy "${{ vars.CLOUD_RUN_SERVICE }}" --region "${{ vars.GCP_REGION }}" --image "$IMAGE" \
+            --no-traffic --tag "c${GITHUB_SHA::7}" --quiet
+          url=$(gcloud run services describe "${{ vars.CLOUD_RUN_SERVICE }}" --region "${{ vars.GCP_REGION }}" \
+            --format=json | jq -r --arg t "c${GITHUB_SHA::7}" '.status.traffic[] | select(.tag == $t) | .url')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check the new revision
+        env:
+          URL: ${{ steps.candidate.outputs.url }}
+        run: |
+          set -e
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/v1/health/ready") && [ "$code" = 200 ] && break
+            sleep 6
+          done
+          [ "$code" = 200 ] || { echo "::error::readiness check returned $code"; exit 1; }
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/v1/kpis")" = 401     # data needs a session
+          curl -fsS "$URL/" | grep -q '<div id="root">'                                  # web app served
+          curl -sI "$URL/" | grep -qi '^strict-transport-security:'                     # production headers
+          curl -sI "$URL/" | grep -qi '^content-security-policy:'
+
+      - name: Send all traffic to the new revision
+        run: |
+          gcloud run services update-traffic "${{ vars.CLOUD_RUN_SERVICE }}" --region "${{ vars.GCP_REGION }}" \
+            --to-tags "c${GITHUB_SHA::7}=100" --quiet
+
+      - name: Post-release check (roll back on failure)
+        run: |
+          url=$(gcloud run services describe "${{ vars.CLOUD_RUN_SERVICE }}" --region "${{ vars.GCP_REGION }}" --format='value(status.url)')
+          for i in 1 2 3 4 5; do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$url/api/v1/health/ready")" = 200 ] && exit 0
+            sleep 6
+          done
+          echo "::error::Service not ready after release; restoring the previous revision"
+          prev=$(gcloud run revisions list --service "${{ vars.CLOUD_RUN_SERVICE }}" --region "${{ vars.GCP_REGION }}" \
+            --sort-by=~metadata.creationTimestamp --format='value(metadata.name)' --limit 2 | tail -n 1)
+          gcloud run services update-traffic "${{ vars.CLOUD_RUN_SERVICE }}" --region "${{ vars.GCP_REGION }}" --to-revisions "$prev=100" --quiet
+          exit 1
