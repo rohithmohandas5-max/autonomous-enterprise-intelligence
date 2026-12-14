@@ -1,10 +1,36 @@
 # Test report
 
-Date: 2026-12-14. Local results are for the working tree committed in this release. The latest CI run is
+Updated 2026-12-15 (v1.1). Local results are for the working tree committed on `hardening/v1.1`. The latest CI run is
 recorded in [PROJECT_STATUS.md](PROJECT_STATUS.md). Business data is synthetic (history 2023-01-01 →
 2026-12-14).
 
-## Summary
+## v1.1 results (2026-12-15, branch `hardening/v1.1`)
+
+| Suite | Where | Result |
+|---|---|---|
+| Ruff (`backend data_pipeline scripts sql tests loadtest`) | local | **Pass**, 0 findings |
+| Pytest unit | local | **108 passed** (was 80) |
+| Pytest integration (`POSTGRES_DB=aeip_test`, full scale) | local | **113 passed** (was 53). Includes auth/RBAC/CSRF/lockout, DB-role denial and SCRAM, AI retry/breaker/single-flight with mocked providers |
+| Vitest | local | **26 passed** |
+| `tsc -b`, Vite production build | local | **Pass** |
+| Playwright E2E (Vite + API, Chrome, main database, temporary admin removed afterwards) | local | **22 passed** |
+| CI run 49373414950 on `f9d6688` | GitHub Actions | **All 3 jobs green**: backend + pipeline + integration, frontend, Docker stack + E2E |
+| Power BI asset validation | local | **Pass**: 17 queries, 223 columns, 41 measures. Negative test: 9 planted faults detected |
+| RCA single-scan equivalence | local, `aeip_test` | **Identical** to the previous implementation in 10 filter × comparison cases |
+| Restore drill (`backup_database.py --verify-restore`) | local | **58/58 tables identical**, net sales equal; disposable DB dropped |
+| Load tests (Locust, mocked Gemini) | local | 20/50/100 users, **0 errors**; 100 users p95 210 ms. 30% provider failure run: dashboards unaffected. See [LOAD_TEST_REPORT.md](LOAD_TEST_REPORT.md) |
+| Abuse run (default limits) | local | 400-request burst: 299 × 200, 101 × 429 with Retry-After; sign-in brute force refused; health 200 |
+| Production-config run (no owner password, runtime role, SPA, proxy hops) | local | Readiness 200; secure cookies; HSTS/CSP; docs hidden; pipeline 503 `pipeline_disabled`; forged XFF ignored |
+| `reconcile_databases.py` | local | Passes on identical DBs; fails with the differing tables listed; refuses passwords in arguments |
+| pip-audit (installed environment) and npm audit | local | **No known vulnerabilities** |
+| Secret scan: tracked files and full Git history | local | **None found** |
+| Gemini | none | **No real Gemini calls were made in v1.1 testing.** All reliability tests use mocked providers or the local mock server |
+
+Not run, because they need the owner: the Docker image build on this machine (CI builds the Compose
+images), anything on Google Cloud, and the Power BI Desktop report.
+
+## v1.0 results (2026-12-14)
+
 
 | Suite | Where | Result |
 |---|---|---|

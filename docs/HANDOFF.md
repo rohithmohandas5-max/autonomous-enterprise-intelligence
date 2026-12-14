@@ -4,12 +4,20 @@ Everything needed to pick up this project.
 
 ## State
 
-- Version 1.0.0 on `main`. CI run 49179224316 (code commit `ac6ae19`) is green on all 3 jobs. All v1 scope is implemented and verified locally (see
-  [TEST_REPORT.md](TEST_REPORT.md)). Audit and remediation: [FINAL_PROJECT_AUDIT.md](FINAL_PROJECT_AUDIT.md).
-- Warehouse `aeip` rebuilt on 2026-12-14 (history 2023-01-01 → 2026-12-14, forecast to 2027-03-14).
-  A verified pre-change backup is in `D:\AEIP_Backups` (see `BACKUP_MANIFEST.txt` there).
-- Gemini `gemini-3.5-flash-lite` verified with one live request; AEIP budget 10/min, 400/day.
-- Status per area: [PROJECT_STATUS.md](PROJECT_STATUS.md). Backlog: [TASKS.md](TASKS.md).
+- **v1.1 hardening** on branch `hardening/v1.1` (v1.0.0 = `1b9451e` on `main`). Status per task:
+  [PROJECT_STATUS.md](PROJECT_STATUS.md); readiness: [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md);
+  chronological log: [WORK_LOG.md](WORK_LOG.md).
+- **Sign-in is required.** The main database `aeip` has **no accounts**. Create the first administrator:
+  `python scripts/manage_users.py create --email you@example.com --role admin` (password typed hidden).
+- **PostgreSQL uses SCRAM.** The `postgres` superuser has a random password stored only in
+  `%APPDATA%\postgresql\pgpass.conf` (ACL: your Windows user). `.env` holds `APP_DB_USER/APP_DB_PASSWORD`
+  for the API's runtime role `aeip_app`. The original `pg_hba.conf` is kept as `pg_hba.conf.pre-scram-20261215`.
+- Warehouse `aeip`: history 2023-01-01 → 2026-12-14, migration head `0004`. Verified backups (with restore drill)
+  in `D:\AEIP_Backups`.
+- **Blocked on the owner:**
+  - Docker install: [DOCKER_SETUP.md](DOCKER_SETUP.md)
+  - `.pbix`: [POWER_BI_GUIDE.md](POWER_BI_GUIDE.md)
+  - Cloud approval and sign-in: [COST_ESTIMATE.md](COST_ESTIMATE.md), [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
 
 ## Run it
 
@@ -17,6 +25,7 @@ Everything needed to pick up this project.
   http://127.0.0.1:5173 (API docs at http://127.0.0.1:8000/docs). Stop with `scripts\stop-local.ps1`.
   Exact manual commands: [DEPLOYMENT.md](DEPLOYMENT.md#windows-powershell-daily-start-and-stop).
 - **Docker:** `cp .env.example .env` (set the two passwords), then `docker compose up -d --build`,
+  then `docker compose exec backend python scripts/manage_users.py create --email … --role admin`,
   then open http://localhost:8080.
 - **Refresh data to today:** `python scripts/run_pipeline.py` (about 6 minutes at scale 1.0). Pin
   `DATA_END_DATE` in `.env` for a fixed timeline.
@@ -56,8 +65,15 @@ Everything needed to pick up this project.
 - Run integration tests against `POSTGRES_DB=aeip_test` (build it first with the same command plus that
   variable) so the main database's logs stay clean.
 
-## Next steps (suggested)
+- Every data route needs a session (or `X-API-Key` for automation). Tests use the session fixtures in
+  `backend/tests/conftest.py` (`client` = admin, `role_client`, `login_as`); test accounts live under
+  `@aeip-tests.invalid` and are removed afterwards.
+- KPI and RCA responses are cached in-process per warehouse build (`ANALYTICS_CACHE_TTL_S`). A pipeline run
+  makes earlier entries unreachable.
+- Behind a proxy set `TRUSTED_PROXY_HOPS` to the exact number of proxies (Cloud Run: 1), never more.
 
-1. Put the app behind an authenticating reverse proxy before any shared deployment.
-2. Verify the Docker stack on a machine with Docker (CI already does).
-3. Items in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) "Possible next steps".
+## Next steps
+
+1. Owner actions above, then [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) step by step.
+2. After the first deploy, record cloud verification in PROJECT_STATUS.md and tag a release if all checks pass.
+3. Backlog in [TASKS.md](TASKS.md).

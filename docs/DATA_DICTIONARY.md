@@ -593,9 +593,23 @@ Registry of trained/evaluated models (one row per candidate per refresh) with me
 
 ## Schema `ops`
 
+### `ops.account_tokens`
+
+Single-use invitation and password-reset tokens (SHA-256 hashes) with expiry.
+
+| Column | Type | Nullable | Description |
+|---|---|---|---|
+| `token_hash` | character varying | no |  |
+| `user_id` | bigint | no |  |
+| `purpose` | character varying | no |  |
+| `created_at` | timestamp with time zone | no |  |
+| `expires_at` | timestamp with time zone | no |  |
+| `used_at` | timestamp with time zone | yes |  |
+| `created_by` | bigint | yes |  |
+
 ### `ops.ai_query_log`
 
-Audit log of AI analyst questions and SQL workbench queries (validated SQL, status, latency). (~4 rows)
+Audit log of AI analyst questions and SQL workbench queries (validated SQL, status, latency). (~39 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -613,7 +627,7 @@ Audit log of AI analyst questions and SQL workbench queries (validated SQL, stat
 
 ### `ops.ai_response_cache`
 
- (~1 rows)
+Cached AI analyst plans per normalised question and warehouse build. (~1 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -628,7 +642,7 @@ Audit log of AI analyst questions and SQL workbench queries (validated SQL, stat
 
 ### `ops.ai_usage`
 
- (~2 rows)
+One row per Gemini request (or cache hit): purpose, status, tokens, HTTP status, cooldown. Drives the AI budget, cooldowns and circuit breaker. (~2 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -648,6 +662,57 @@ Audit log of AI analyst questions and SQL workbench queries (validated SQL, stat
 | `latency_ms` | integer | yes |  |
 | `retry_after_at` | timestamp with time zone | yes |  |
 | `error` | text | yes |  |
+
+### `ops.app_users`
+
+Application accounts: e-mail, role (viewer/analyst/admin), Argon2id password hash, lockout state. Contains personal data (e-mail addresses).
+
+| Column | Type | Nullable | Description |
+|---|---|---|---|
+| `id` | bigint | no |  |
+| `email` | character varying | no |  |
+| `display_name` | character varying | yes |  |
+| `role` | character varying | no |  |
+| `password_hash` | text | yes |  |
+| `is_active` | boolean | no |  |
+| `password_changed_at` | timestamp with time zone | yes |  |
+| `failed_attempts` | integer | no |  |
+| `locked_until` | timestamp with time zone | yes |  |
+| `last_login_at` | timestamp with time zone | yes |  |
+| `created_at` | timestamp with time zone | no |  |
+| `created_by` | bigint | yes |  |
+
+### `ops.audit_events`
+
+Security audit trail: sign-ins, lockouts, account and role changes, links issued, pipeline runs. Insert-only for the runtime role.
+
+| Column | Type | Nullable | Description |
+|---|---|---|---|
+| `id` | bigint | no |  |
+| `created_at` | timestamp with time zone | no |  |
+| `actor_user_id` | bigint | yes |  |
+| `actor_email` | character varying | yes |  |
+| `action` | character varying | no |  |
+| `outcome` | character varying | no |  |
+| `target` | character varying | yes |  |
+| `ip` | character varying | yes |  |
+| `details` | jsonb | yes |  |
+
+### `ops.auth_sessions`
+
+Server-side sign-in sessions; only SHA-256 hashes of the session and CSRF tokens are stored.
+
+| Column | Type | Nullable | Description |
+|---|---|---|---|
+| `token_hash` | character varying | no |  |
+| `user_id` | bigint | no |  |
+| `csrf_hash` | character varying | no |  |
+| `created_at` | timestamp with time zone | no |  |
+| `last_seen_at` | timestamp with time zone | no |  |
+| `expires_at` | timestamp with time zone | no |  |
+| `revoked_at` | timestamp with time zone | yes |  |
+| `ip` | character varying | yes |  |
+| `user_agent` | character varying | yes |  |
 
 ### `ops.data_quality_results`
 
@@ -672,7 +737,7 @@ Data quality check results (pipeline checks and dbt tests). (~392 rows)
 
 ### `ops.dataset_loads`
 
-Per-dataset ingestion statistics, checksum and schema hash per run. (~14 rows)
+Per-dataset ingestion statistics, checksum and schema hash per run. (~42 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -699,7 +764,7 @@ Per-dataset ingestion statistics, checksum and schema hash per run. (~14 rows)
 
 ### `ops.kpi_snapshots`
 
-KPI values captured by each pipeline run for trend tracking. (~31 rows)
+KPI values captured by each pipeline run for trend tracking. (~155 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -713,7 +778,7 @@ KPI values captured by each pipeline run for trend tracking. (~31 rows)
 
 ### `ops.pipeline_runs`
 
-One row per pipeline run with per-step status and timings. (~1 rows)
+One row per pipeline run with per-step status and timings. (~7 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
@@ -743,7 +808,7 @@ Sample of rejected rows (<= 500 per rule per run) with rule and reason. (~1,421 
 
 ### `ops.report_runs`
 
-Generated report files. (~6 rows)
+Generated report files. (~27 rows)
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|

@@ -15,9 +15,9 @@
 - [x] Root-cause analysis and hypothetical scenarios (pricing, marketing, demand, retention)
 - [x] AI analyst: provider, guard, executor, grounding, audit, workbench; no fake answers without a key
 - [x] Reports: 6 types × PDF/CSV; scheduled generation in the pipeline
-- [x] FastAPI: 40 endpoints, safe errors, admin key for pipeline triggers
+- [x] FastAPI: 40 endpoints, safe errors, admin key for pipeline triggers (v1.0)
 - [x] React dashboard: 13 pages, filters, drill-downs, states, chart/table toggle
-- [x] Tests: 80 unit, 53 integration, 19 Vitest, 18 Playwright; Ruff clean
+- [x] Tests (v1.0): 80 unit, 53 integration, 19 Vitest, 18 Playwright; Ruff clean
 - [x] Prefect flow, Dockerfiles, Compose, GitHub Actions
 - [x] Power BI DAX, Power Query and CSV export
 - [x] Documentation set, generated KPI, data and SQL references
@@ -28,10 +28,30 @@
 - [x] SQL library: cross-sell analysis made 5× faster; statement timeouts reported as 504
 - [x] Windows start/stop scripts; model evaluation script
 
-## Open / backlog
+## Done in v1.1 (branch `hardening/v1.1`)
 
-- [ ] Author a `.pbix` in Power BI Desktop from `powerbi/`
-- [ ] Authentication for dashboard users (out of scope for v1)
-- [ ] Verify the Docker stack on a machine with Docker (CI covers it today)
-- [ ] Optionally switch the local dev cluster from `trust` to `scram-sha-256` (needs a `postgres` password)
-- [ ] See [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) for enhancements
+- [x] Sign-in, Argon2id, sessions, CSRF, roles (viewer/analyst/admin), lockout, rate limits, headers, audit log
+- [x] Account provisioning without a default admin (`scripts/manage_users.py`, invite and reset links, Admin page)
+- [x] PostgreSQL SCRAM, least-privilege runtime role `aeip_app`, bounded pools, verified backup and restore script
+- [x] Gemini reliability: bounded retries with jitter, Retry-After, deadline, circuit breaker, single flight, cancel
+- [x] Load tests (Locust, mocked Gemini); RCA single scan; build-keyed KPI and RCA result cache
+- [x] Cloud Run image, provisioning plan, WIF deploy workflow, monitoring definitions, cost estimate in INR
+- [x] Power BI asset validator (in CI); pip-audit and npm audit (in CI); Git history secret scan
+
+## Open: requires the owner
+
+- [ ] Install Docker Desktop from the verified installer (UAC): [DOCKER_SETUP.md](DOCKER_SETUP.md)
+- [ ] Create the first administrator: `python scripts/manage_users.py create --email … --role admin`
+- [ ] Build the `.pbix` in Power BI Desktop: [POWER_BI_GUIDE.md](POWER_BI_GUIDE.md)
+- [ ] Approve a cloud configuration and budget, provide the project ID, `gcloud auth login`: [COST_ESTIMATE.md](COST_ESTIMATE.md)
+
+## Open: after approval
+
+- [ ] `provision.sh --apply`, Cloud SQL import and reconciliation, first admin, `monitoring.sh --apply`
+- [ ] Set the deploy workflow's repository variables; run the first deploy; record cloud verification
+
+## Backlog
+
+- [ ] E-mail delivery for invitations (needs a provider and a delivery test)
+- [ ] Multi-factor authentication
+- [ ] See [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) for analytics enhancements

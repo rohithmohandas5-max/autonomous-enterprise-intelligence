@@ -61,6 +61,10 @@ jobs:
         run: python scripts/run_pipeline.py
       - name: Integration tests (API, security, KPIs)
         run: pytest -m integration -q
+      - name: Power BI assets match the warehouse (M queries, DAX references)
+        run: python scripts/validate_powerbi.py
+      - name: Dependency vulnerabilities (pip-audit)
+        run: pip install pip-audit==2.10.1 && pip-audit --progress-spinner off --skip-editable
       - name: Re-run bootstrap (idempotency)
         run: python scripts/run_pipeline.py --bootstrap-only
 
@@ -85,6 +89,8 @@ jobs:
         run: npm test
       - name: Production build
         run: npx vite build
+      - name: Dependency vulnerabilities (npm audit, production dependencies)
+        run: npm audit --omit=dev --audit-level=high
 
   stack:
     name: Docker Compose stack + end-to-end tests

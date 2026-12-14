@@ -91,10 +91,13 @@ $env:PYTHONUTF8 = "1"; .\.venv\Scripts\python.exe scripts\run_pipeline.py
 If the dashboard says the API "cannot reach PostgreSQL", the database server is stopped: start it;
 nothing needs rebuilding. Health is re-checked every 30 seconds.
 
-**Local cluster authentication.** The development cluster in `.aeip-tools` was initialised with
-`trust` authentication for local connections, so passwords are not checked on this machine. To enforce
-them, set a password for the `postgres` superuser first, change `trust` to `scram-sha-256` in
-`pgdata\pg_hba.conf`, and run `pg_ctl reload`. The Docker stack always uses password authentication.
+**Local cluster authentication.** Since v1.1 every `pg_hba.conf` line uses `scram-sha-256`. The
+`postgres` superuser has a random password, stored only in `%APPDATA%\postgresql\pgpass.conf`, so
+`psql` and the backup script work without prompting. The pre-change file is kept as
+`pg_hba.conf.pre-scram-20261215`. See [DATABASE_RECOVERY.md](DATABASE_RECOVERY.md).
+
+**First administrator.** There are no default accounts:
+`python scripts/manage_users.py create --email you@example.com --role admin`.
 
 Optional Prefect orchestration:
 
@@ -109,8 +112,14 @@ All settings are environment variables (see `.env.example`):
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `APP_ENV` | development | `production` requires `ADMIN_API_KEY` for pipeline triggers |
-| `ADMIN_API_KEY` | (empty) | `X-API-Key` for `POST /pipeline/runs` |
+| `APP_ENV` | development | `production`: secure cookies, HSTS, API docs off |
+| `ADMIN_API_KEY` | (empty) | Optional `X-API-Key` service credential with admin rights (automation only) |
+| `APP_DB_USER` / `APP_DB_PASSWORD` | aeip_app | The API's least-privilege runtime role (empty user = owner role, as in v1.0) |
+| `SESSION_*`, `LOGIN_*`, `PASSWORD_*`, `RATE_LIMIT_*` | see `.env.example` | Sessions, lockout, password policy, rate limits ([SECURITY.md](SECURITY.md)) |
+| `AI_MAX_RETRIES`, `AI_BREAKER_*`, `AI_REQUEST_DEADLINE_S` | 2 / 5 in 300 s, open 60 s / 90 | Gemini retries and circuit breaker |
+| `ANALYTICS_CACHE_TTL_S` | 900 | KPI and RCA result cache (per warehouse build) |
+| `TRUSTED_PROXY_HOPS` | 0 | Proxies in front of the API (Cloud Run: 1) |
+| `LOG_FORMAT` / `FRONTEND_DIST_DIR` / `PUBLIC_BASE_URL` | | JSON logs; serve the built web app; base of invitation links |
 | `CORS_ORIGINS` | localhost:5173, localhost:8080 | Allowed browser origins |
 | `POSTGRES_*` | | Owner connection (migrations, ingestion, dbt) |
 | `READONLY_DB_USER` / `READONLY_DB_PASSWORD` | aeip_readonly | Role used by the AI analyst and SQL workbench |
@@ -129,11 +138,10 @@ All settings are environment variables (see `.env.example`):
 
 ## Production checklist
 
-- [ ] Set `APP_ENV=production`, a strong `ADMIN_API_KEY` and unique database passwords; store
-      secrets in the platform's secret manager, not in `.env`.
+- [ ] Set `APP_ENV=production` and unique database passwords; store secrets in the platform's
+      secret manager, not in `.env`. For Google Cloud follow [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
 - [ ] Put the web app behind TLS (a reverse proxy or load balancer); restrict `CORS_ORIGINS`.
-- [ ] Add authentication in front of the dashboard. The app has no user login (see
-      PROJECT_SPEC "Out of scope").
+- [ ] Create the first administrator with `scripts/manage_users.py`; invite the others from **Admin**.
 - [ ] Do not publish PostgreSQL's port; remove the `ports:` mapping on `db`.
 - [ ] Schedule the pipeline (Prefect serve or cron) and back up the `pgdata` volume.
 - [ ] Review [AI_SECURITY.md](AI_SECURITY.md) before enabling `GEMINI_API_KEY`: questions,

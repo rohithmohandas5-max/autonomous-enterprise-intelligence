@@ -29,7 +29,9 @@ every number traces back to a governed warehouse.
 | **Reports** | Six report types as PDF and CSV, plus CSV export for every dataset and SQL analysis. |
 | **Dashboard** | React + TypeScript, 13 pages, URL-synced filters, drill-downs, loading/error/empty states, chart/table toggle, colour-blind-safe palette. |
 | **BI** | Power BI DAX measures, Power Query M and a CSV export script. |
-| **Engineering** | FastAPI (40 endpoints, three-state health), Prefect flow, Docker Compose, GitHub Actions (lint, unit, pipeline, integration, frontend, stack + E2E). |
+| **Security (v1.1)** | Sign-in with Argon2id, server-side sessions, CSRF tokens, viewer/analyst/admin roles, lockout and rate limits, security headers, an audit log and admin-issued invitation links. No default accounts. PostgreSQL SCRAM and a least-privilege runtime role. See [docs/SECURITY.md](docs/SECURITY.md). |
+| **Reliability (v1.1)** | Gemini calls with bounded jittered retries, Retry-After, a deadline, a circuit breaker and request de-duplication. Readiness probe; structured JSON logs; KPI and root-cause results cached per warehouse build. Load-tested at 100 users with 0 errors ([report](docs/LOAD_TEST_REPORT.md)). |
+| **Engineering** | FastAPI (three-state health plus readiness), Prefect flow, Docker Compose, GitHub Actions (lint, unit, pipeline, integration, Power BI validation, dependency audits, frontend, stack + E2E). Cloud Run deployment prepared ([guide](docs/DEPLOYMENT_GUIDE.md)). |
 
 ## Screenshots
 
@@ -43,11 +45,13 @@ every number traces back to a governed warehouse.
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env      # set POSTGRES_PASSWORD and READONLY_DB_PASSWORD; GEMINI_API_KEY is optional
+cp .env.example .env      # set POSTGRES_PASSWORD, READONLY_DB_PASSWORD, APP_DB_PASSWORD; GEMINI_API_KEY is optional
 docker compose up -d --build
+docker compose exec backend python scripts/manage_users.py create --email you@example.com --role admin
 ```
 
-Open http://localhost:8080. The API is at http://localhost:8000/docs. The first start builds
+There are no default accounts: the last command creates the first administrator, with the password
+typed twice and hidden. Admins invite other users from the **Admin** page. Open http://localhost:8080. The API is at http://localhost:8000/docs. The first start builds
 the warehouse, which takes about 3 minutes at full scale; set `DATA_SCALE=0.1` in `.env` for
 a 1-minute demo. For local development without Docker, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 On Windows, `scripts\start-local.ps1` and `scripts\stop-local.ps1` start and stop PostgreSQL, the API
@@ -96,22 +100,26 @@ docs/            documentation (below)
 | [AI_SECURITY](docs/AI_SECURITY.md) | Threat model and defence in depth for the AI analyst |
 | [TECHNICAL_DECISIONS](docs/TECHNICAL_DECISIONS.md) | Decision records |
 | [TEST_REPORT](docs/TEST_REPORT.md) | Test inventory and latest results |
-| [DEPLOYMENT](docs/DEPLOYMENT.md) | Docker, local setup, configuration, production checklist |
+| [DEPLOYMENT](docs/DEPLOYMENT.md) | Docker, local setup, configuration |
+| [SECURITY](docs/SECURITY.md) · [DATABASE_RECOVERY](docs/DATABASE_RECOVERY.md) | Authentication, roles, secrets; database roles, backups and restore |
+| [DEPLOYMENT_GUIDE](docs/DEPLOYMENT_GUIDE.md) · [COST_ESTIMATE](docs/COST_ESTIMATE.md) · [OPERATIONS_RUNBOOK](docs/OPERATIONS_RUNBOOK.md) | Google Cloud Run deployment (prepared), costs in INR, operations |
+| [PRODUCTION_READINESS_REPORT](docs/PRODUCTION_READINESS_REPORT.md) · [LOAD_TEST_REPORT](docs/LOAD_TEST_REPORT.md) | Readiness checklist, performance |
+| [DOCKER_SETUP](docs/DOCKER_SETUP.md) · [POWER_BI_GUIDE](docs/POWER_BI_GUIDE.md) | Verified Docker Desktop install; building the Power BI report |
 | [CONTRIBUTING](docs/CONTRIBUTING.md) | Workflow and conventions |
-| [PROJECT_STATUS](docs/PROJECT_STATUS.md) · [TASKS](docs/TASKS.md) · [IMPLEMENTATION_ROADMAP](docs/IMPLEMENTATION_ROADMAP.md) · [HANDOFF](docs/HANDOFF.md) | Status and continuity |
+| [PROJECT_STATUS](docs/PROJECT_STATUS.md) · [TASKS](docs/TASKS.md) · [IMPLEMENTATION_ROADMAP](docs/IMPLEMENTATION_ROADMAP.md) · [HANDOFF](docs/HANDOFF.md) · [WORK_LOG](docs/WORK_LOG.md) | Status and continuity |
 | [docs/FINAL_PROJECT_AUDIT.md](docs/FINAL_PROJECT_AUDIT.md) | Audit findings and remediation for the v1.0 release |
 | [powerbi/README](powerbi/README.md) | Rebuilding the dashboards in Power BI |
 
 ## Limitations
 
 - The data is synthetic. Model metrics are optimistic compared with real data.
-- There is no user authentication in v1; put the app behind an authenticating proxy before
-  exposing it.
+- No multi-factor authentication and no e-mail delivery: admins pass on one-time invitation links.
 - The Gemini integration was verified with one controlled live request (see
   [docs/TEST_REPORT.md](docs/TEST_REPORT.md)); automated tests use mocked providers. The usage figures
   are AEIP's own accounting, not Google's remaining quota.
-- The local Windows development cluster uses `trust` authentication (see DEPLOYMENT.md).
 - Docker was not available on the development machine; the Compose stack is verified in CI only.
+- The Cloud Run deployment is prepared and tested locally, but not deployed. There is no `.pbix`:
+  the Power BI assets are validated, and the report must be built in Power BI Desktop.
 
 ## Licence
 

@@ -69,6 +69,15 @@ TABLES = {
     "ops.kpi_snapshots": "KPI values captured by each pipeline run for trend tracking.",
     "ops.ai_query_log": "Audit log of AI analyst questions and SQL workbench queries (validated SQL, status, latency).",
     "ops.report_runs": "Generated report files.",
+    "ops.ai_usage": "One row per Gemini request (or cache hit): purpose, status, tokens, HTTP status, cooldown. "
+                    "Drives the AI budget, cooldowns and circuit breaker.",
+    "ops.ai_response_cache": "Cached AI analyst plans per normalised question and warehouse build.",
+    "ops.app_users": "Application accounts: e-mail, role (viewer/analyst/admin), Argon2id password hash, lockout "
+                     "state. Contains personal data (e-mail addresses).",
+    "ops.auth_sessions": "Server-side sign-in sessions; only SHA-256 hashes of the session and CSRF tokens are stored.",
+    "ops.account_tokens": "Single-use invitation and password-reset tokens (SHA-256 hashes) with expiry.",
+    "ops.audit_events": "Security audit trail: sign-ins, lockouts, account and role changes, links issued, "
+                        "pipeline runs. Insert-only for the runtime role.",
 }
 
 COLUMNS = {
