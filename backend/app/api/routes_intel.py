@@ -375,8 +375,16 @@ def _run_pipeline_bg(run_id: UUID, steps: list[str] | None, settings: Settings, 
 
 @router.post("/pipeline/runs", tags=["pipeline"], status_code=202)
 def start_pipeline(req: PipelineRequest, request: Request, background: BackgroundTasks,
-                   engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep),
+                   settings: Settings = Depends(settings_dep),
                    admin: CurrentUser = Depends(require_admin_role)) -> dict:
+    # The pipeline creates and replaces tables, so it needs the owner role. A deployment whose API runs
+    # only with the runtime role (Cloud Run) refreshes data with the separate pipeline job instead.
+    if not settings.owner_credentials_available:
+        raise HTTPException(503, detail={"code": "pipeline_disabled", "message": "Pipeline runs are disabled in "
+                                         "this deployment (no owner database credentials). Run the pipeline job."})
+    from app.database.session import get_engine
+
+    engine = get_engine()
     with engine.connect() as conn:
         running = conn.execute(text("""SELECT run_id FROM ops.pipeline_runs WHERE status = 'running'
             AND started_at > now() - INTERVAL '2 hours' LIMIT 1""")).scalar()

@@ -47,7 +47,20 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     postgres_db: str = "aeip"
     postgres_user: str = "aeip"
-    postgres_password: SecretStr  # required: from environment / .env
+    # Owner role (migrations, pipeline, dbt). Optional for an API that runs with APP_DB_USER only.
+    postgres_password: SecretStr | None = None
+    # Least-privilege runtime role for the API (DML on its own ops tables, SELECT elsewhere, no DDL).
+    # Empty = the API uses the owner role (v1.0 behaviour; local development).
+    app_db_user: str = ""
+    app_db_password: SecretStr | None = None
+    # Connection pool of the API engine (per process). Cloud SQL / PostgreSQL max_connections must cover
+    # instances x (pool + overflow) + pipeline + admin connections.
+    db_pool_size: int = Field(default=5, ge=1, le=50)
+    db_max_overflow: int = Field(default=5, ge=0, le=50)
+    db_pool_timeout_s: int = Field(default=10, ge=1, le=120)
+    db_pool_recycle_s: int = Field(default=1800, ge=60, le=86400)
+    # libpq sslmode for every engine (disable | prefer | require | verify-full). Empty = libpq default.
+    postgres_sslmode: str = ""
 
     readonly_db_user: str = "aeip_readonly"
     readonly_db_password: SecretStr  # required: from environment / .env
@@ -113,19 +126,35 @@ class Settings(BaseSettings):
     def gemini_configured(self) -> bool:
         return bool(self.gemini_api_key and self.gemini_api_key.get_secret_value().strip())
 
-    def _url(self, user: str, password: SecretStr, database: str | None = None) -> URL:
+    def _url(self, user: str, password: SecretStr | None, database: str | None = None) -> URL:
+        query = {"sslmode": self.postgres_sslmode} if self.postgres_sslmode else {}
         return URL.create(
             "postgresql+psycopg",
             username=user,
-            password=password.get_secret_value(),
+            password=password.get_secret_value() if password else None,
             host=self.postgres_host,
             port=self.postgres_port,
             database=database or self.postgres_db,
+            query=query,
         )
 
     @property
     def database_url(self) -> URL:
         return self._url(self.postgres_user, self.postgres_password)
+
+    @property
+    def uses_runtime_role(self) -> bool:
+        return bool(self.app_db_user.strip())
+
+    @property
+    def app_database_url(self) -> URL:
+        if self.uses_runtime_role:
+            return self._url(self.app_db_user, self.app_db_password)
+        return self.database_url
+
+    @property
+    def owner_credentials_available(self) -> bool:
+        return self.postgres_password is not None and bool(self.postgres_password.get_secret_value())
 
     @property
     def readonly_database_url(self) -> URL:

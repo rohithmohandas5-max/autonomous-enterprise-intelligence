@@ -10,11 +10,11 @@ from sqlalchemy.engine import Engine
 
 from app.analytics.filters import AnalyticsFilters
 from app.core.config import Settings, get_settings
-from app.database.session import get_engine, get_readonly_engine
+from app.database.session import get_app_engine, get_readonly_engine
 
 
 def engine_dep() -> Engine:
-    return get_engine()
+    return get_app_engine()
 
 
 def readonly_engine_dep() -> Engine:

@@ -57,7 +57,7 @@ def dbt_env(settings: Settings) -> dict[str, str]:
         "DBT_HOST": settings.postgres_host,
         "DBT_PORT": str(settings.postgres_port),
         "DBT_USER": settings.postgres_user,
-        "DBT_PASSWORD": settings.postgres_password.get_secret_value(),
+        "DBT_PASSWORD": settings.postgres_password.get_secret_value() if settings.postgres_password else "",
         "DBT_DBNAME": settings.postgres_db,
         "DBT_READONLY_ROLE": settings.readonly_db_user,
     }

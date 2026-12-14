@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException, Request, status
 
 from app.auth.service import CurrentUser, resolve_session, token_hash
 from app.core.config import Settings, get_settings
-from app.database.session import get_engine
+from app.database.session import get_app_engine
 
 SESSION_COOKIE = "aeip_session"
 CSRF_COOKIE = "aeip_csrf"
@@ -37,7 +37,7 @@ def current_user(request: Request) -> CurrentUser:
     if cached is not None:
         return cached
     settings = get_settings()
-    user = _api_key_user(request, settings) or resolve_session(get_engine(), settings,
+    user = _api_key_user(request, settings) or resolve_session(get_app_engine(), settings,
                                                                request.cookies.get(SESSION_COOKIE))
     if user is None:
         raise _error(status.HTTP_401_UNAUTHORIZED, "not_authenticated", "Sign in to continue. Your session may have "

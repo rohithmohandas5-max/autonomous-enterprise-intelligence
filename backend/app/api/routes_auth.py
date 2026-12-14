@@ -19,7 +19,7 @@ from app.auth.passwords import MAX_PASSWORD_LENGTH, PasswordPolicyError
 from app.auth.service import AccountError, AuthError, CurrentUser
 from app.core.config import get_settings
 from app.core.security import enforce
-from app.database.session import get_engine
+from app.database.session import get_app_engine as get_engine
 
 router = APIRouter()
 

@@ -37,6 +37,9 @@ jobs:
       POSTGRES_PASSWORD: ci_owner_password
       READONLY_DB_USER: aeip_readonly
       READONLY_DB_PASSWORD: ci_readonly_password
+      # The API runs as the least-privilege runtime role, as in production.
+      APP_DB_USER: aeip_app
+      APP_DB_PASSWORD: ci_app_password
       DATA_SCALE: "0.1"
       DATA_END_DATE: "2026-12-14"  # pinned reference date: reproducible data in CI
       USE_HOLIDAY_API: "false"
@@ -97,14 +100,30 @@ jobs:
           sed -i "s/^READONLY_DB_PASSWORD=.*/READONLY_DB_PASSWORD=ci_stack_readonly_pw/" .env
           sed -i "s/^DATA_SCALE=.*/DATA_SCALE=0.1/" .env
           sed -i "s/^DATA_END_DATE=.*/DATA_END_DATE=2026-12-14/" .env
+          printf 'APP_DB_USER=aeip_app\nAPP_DB_PASSWORD=ci_stack_app_pw\n' >> .env
       - name: Build and start
         run: docker compose up -d --build --wait --wait-timeout 1500
-      - name: API smoke test
+      - name: Create the E2E administrator (no default accounts exist)
+        run: |
+          E2E_PASSWORD="$(openssl rand -base64 24)"
+          echo "::add-mask::$E2E_PASSWORD"
+          echo "E2E_EMAIL=e2e-admin@example.test" >> "$GITHUB_ENV"
+          echo "E2E_PASSWORD=$E2E_PASSWORD" >> "$GITHUB_ENV"
+          printf '%s' "$E2E_PASSWORD" | docker compose exec -T backend \
+            python scripts/manage_users.py create --email e2e-admin@example.test --role admin --password-stdin
+      - name: API smoke test (auth, roles, CSRF, SQL guard)
         run: |
           curl -fsS http://localhost:8000/api/v1/health | tee /dev/stderr | grep -q '"warehouse_ready":true'
-          curl -fsS "http://localhost:8080/api/v1/kpis?ids=net_sales" | grep -q net_sales
-          curl -fsS -X POST http://localhost:8080/api/v1/ai/sql -H 'Content-Type: application/json' \
-            -d '{"sql":"DROP TABLE analytics.fact_sales"}' | grep -q '"rejected"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/kpis)" = 401
+          curl -fsS -c jar -H 'Content-Type: application/json' http://localhost:8080/api/v1/auth/login \
+            -d "{\"email\":\"$E2E_EMAIL\",\"password\":\"$E2E_PASSWORD\"}" > /dev/null
+          CSRF="$(awk '$6 == "aeip_csrf" {print $7}' jar)"
+          curl -fsS -b jar "http://localhost:8080/api/v1/kpis?ids=net_sales" | grep -q net_sales
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -X POST http://localhost:8080/api/v1/ai/sql \
+            -H 'Content-Type: application/json' -d '{"sql":"SELECT 1"}')" = 403
+          curl -fsS -b jar -X POST http://localhost:8080/api/v1/ai/sql -H 'Content-Type: application/json' \
+            -H "X-CSRF-Token: $CSRF" -d '{"sql":"DROP TABLE analytics.fact_sales"}' | grep -q '"rejected"'
+          curl -fsSI http://localhost:8080/ | grep -qi 'content-security-policy'
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
