@@ -131,7 +131,8 @@ def _run_ai(fn, question: str | None):
     try:
         return fn()
     except BudgetExceededError as exc:
-        raise _ai_error(429, exc.code, exc.message, question, exc.retry_at) from exc
+        code = 503 if exc.code == "ai_circuit_open" else 429
+        raise _ai_error(code, exc.code, exc.message, question, exc.retry_at) from exc
     except ProviderRateLimitedError as exc:
         raise _ai_error(429, "ai_rate_limited", "The Gemini API rate limit or quota was reached. "
                         "AEIP will not call it again before the time shown.", question,

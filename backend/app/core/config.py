@@ -66,6 +66,18 @@ class Settings(BaseSettings):
     ai_cache_ttl_hours: float = Field(default=24, ge=0, le=24 * 30)
     ai_max_repair_attempts: int = Field(default=1, ge=0, le=2)
     ai_max_prompt_chars: int = Field(default=60_000, ge=5_000, le=400_000)
+    # Reliability: bounded retries of transient provider failures (each attempt counts against the budget).
+    ai_max_retries: int = Field(default=2, ge=0, le=4)
+    ai_retry_base_delay_s: float = Field(default=1.0, ge=0.1, le=10)
+    ai_retry_max_delay_s: float = Field(default=8.0, ge=0.5, le=60)
+    # A 429 asking to wait longer than this is not retried: AEIP sets a cooldown instead.
+    ai_retry_after_max_s: float = Field(default=10.0, ge=0, le=60)
+    # Total time for one AI request including retries; no retry starts that could not finish in time.
+    ai_request_deadline_s: float = Field(default=90.0, ge=10, le=300)
+    # Circuit breaker: after N consecutive outage failures within the window, stop calling for open_s.
+    ai_breaker_failure_threshold: int = Field(default=5, ge=2, le=50)
+    ai_breaker_window_s: int = Field(default=300, ge=30, le=3600)
+    ai_breaker_open_s: int = Field(default=60, ge=10, le=3600)
 
     data_seed: int = 42
     data_scale: float = 1.0

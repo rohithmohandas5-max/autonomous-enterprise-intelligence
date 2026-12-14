@@ -99,3 +99,25 @@ describe("AI analyst page", () => {
     expect(screen.getByRole("button", { name: /Region scorecard/ })).toBeInTheDocument();
   });
 });
+
+describe("AI failure messages", () => {
+  it("names the circuit-breaker pause and offers library fallbacks", async () => {
+    const { AiError } = await import("../pages/Analyst");
+    const { ApiError } = await import("../api/client");
+    const qc = new QueryClient();
+    const err = new ApiError(503, "paused", {
+      code: "ai_circuit_open", message: "The Gemini API failed repeatedly.", retry_at: "2026-12-15T10:00:00Z",
+      fallback: { message: "Related analyses run without the AI model.", suggested_queries: [{ id: "q1", title: "Revenue by region", category: "revenue" }] },
+    });
+    render(<QueryClientProvider client={qc}><AiError error={err} /></QueryClientProvider>);
+    expect(screen.getByText("AI requests are paused after repeated provider failures")).toBeInTheDocument();
+    expect(screen.getByText(/Run “Revenue by region”/)).toBeInTheDocument();
+  });
+
+  it("reports a cancelled request without alarming the user", async () => {
+    const { AiError } = await import("../pages/Analyst");
+    const { ApiError } = await import("../api/client");
+    render(<QueryClientProvider client={new QueryClient()}><AiError error={new ApiError(0, "cancelled", { code: "cancelled" })} /></QueryClientProvider>);
+    expect(screen.getByRole("status")).toHaveTextContent("Request cancelled");
+  });
+});

@@ -104,7 +104,7 @@ def test_daily_budget_blocks_and_reports_reset_time(engines):
     assert p.calls == 1
 
 
-def test_http_429_sets_a_cooldown_and_no_retry_loop(engines):
+def test_http_429_sets_a_cooldown_and_no_retry_loop(engines, no_sleep):
     eng, ro, settings = engines
     st = _settings(settings)
     limited = CountingProvider(ProviderRateLimitedError("quota", retry_after_s=30, daily=False))
@@ -129,7 +129,7 @@ def test_daily_quota_429_waits_until_pacific_midnight(engines):
     assert exc.value.retry_at == summary["budget_resets_at"]
 
 
-def test_provider_unavailable_is_recorded_with_short_cooldown(engines):
+def test_provider_unavailable_is_recorded_with_short_cooldown(engines, no_sleep):
     eng, ro, settings = engines
     p = CountingProvider(ProviderUnavailableError("down", 503))
     with pytest.raises(ProviderUnavailableError) as exc:
@@ -201,3 +201,155 @@ def test_usage_and_explain_endpoints(engines, client):
     assert "not the remaining quota" in body["accounting"]
     assert body["limits"]["daily_request_budget"] >= 0 and "daily_budget_remaining" in body
     assert client.post("/api/v1/ai/explain", json={"response_id": "nothex"}).status_code == 422
+
+
+# ------------------------------------------------------------------ v1.1 reliability (mocked provider only)
+class ScriptedProvider:
+    """Raises/returns the scripted outcomes in order (an Exception instance is raised)."""
+
+    name = "fake"
+    model = "fake-model"
+
+    def __init__(self, *outcomes, pause_s: float = 0.0):
+        self.outcomes = list(outcomes)
+        self.calls = 0
+        self.pause_s = pause_s
+        self.last_usage = None
+
+    def generate_json(self, system, prompt, response_schema=None):
+        import time as _t
+
+        self.calls += 1
+        if self.pause_s:
+            _t.sleep(self.pause_s)
+        nxt = self.outcomes.pop(0) if self.outcomes else dict(PLAN)
+        if isinstance(nxt, Exception):
+            raise nxt
+        return nxt
+
+
+@pytest.fixture
+def no_sleep(monkeypatch):
+    slept: list[float] = []
+    monkeypatch.setattr(usage, "_sleep", slept.append)
+    return slept
+
+
+def _statuses(eng, since_id):
+    with eng.connect() as conn:
+        return [s for (s,) in conn.execute(text("SELECT status FROM ops.ai_usage WHERE provider_call AND id > :i "
+                                                "ORDER BY id"), {"i": since_id})]
+
+
+def test_transient_503_is_retried_with_backoff_then_succeeds(engines, no_sleep):
+    eng, ro, settings = engines
+    since = _max_id(eng)
+    p = ScriptedProvider(ProviderUnavailableError("down", 503), ProviderUnavailableError("down", 503))
+    out = analyst.ask(eng, ro, _settings(settings, ai_max_retries=2), p, "q retry then success")
+    assert out["status"] == "success" and p.calls == 3
+    assert _statuses(eng, since) == ["unavailable", "unavailable", "success"]  # every attempt is accounted
+    assert len(no_sleep) == 2 and no_sleep[0] <= settings.ai_retry_base_delay_s and no_sleep[1] <= 2 * settings.ai_retry_base_delay_s
+    assert usage.usage_summary(eng, settings)["cooldown_until"] is None  # intermediate failures set no cooldown
+
+
+def test_retries_are_bounded_and_the_final_failure_sets_a_cooldown(engines, no_sleep):
+    eng, ro, settings = engines
+    p = ScriptedProvider(*[ProviderUnavailableError("down", 503)] * 10)
+    with pytest.raises(ProviderUnavailableError) as exc:
+        analyst.ask(eng, ro, _settings(settings, ai_max_retries=2, ai_breaker_failure_threshold=50), p, "q bounded")
+    assert p.calls == 3 and exc.value.attempts == 3 and exc.value.retry_at is not None
+
+
+def test_short_retry_after_429_is_honoured_long_one_is_not(engines, no_sleep):
+    eng, ro, settings = engines
+    p = ScriptedProvider(ProviderRateLimitedError("slow down", retry_after_s=3, daily=False))
+    assert analyst.ask(eng, ro, _settings(settings), p, "q short 429")["status"] == "success"
+    assert p.calls == 2 and no_sleep[0] >= 3  # waited at least Retry-After
+    long_ = ScriptedProvider(ProviderRateLimitedError("slow down", retry_after_s=45, daily=False))
+    with pytest.raises(ProviderRateLimitedError):
+        analyst.ask(eng, ro, _settings(settings), long_, "q long 429")
+    assert long_.calls == 1
+
+
+def test_client_errors_are_never_retried(engines, no_sleep):
+    from app.ai.provider import ProviderError
+
+    eng, ro, settings = engines
+    p = ScriptedProvider(ProviderError("bad request", 400))
+    with pytest.raises(ProviderError):
+        analyst.ask(eng, ro, _settings(settings), p, "q 400")
+    assert p.calls == 1 and no_sleep == []
+
+
+def test_retry_delay_jitter_and_deadline(engines):
+    import time as _t
+
+    _, _, settings = engines
+    st = _settings(settings, ai_max_retries=3, ai_retry_base_delay_s=1, ai_retry_max_delay_s=4,
+                   ai_request_deadline_s=90, gemini_timeout_seconds=30)
+    err = ProviderUnavailableError("down", 503)
+    now = _t.perf_counter()
+    delays = [usage._retry_delay(st, a, err, now) for a in (0, 1, 2) for _ in range(50)]
+    assert all(d is not None and 0 <= d <= 4 for d in delays) and len({round(d, 3) for d in delays}) > 10
+    assert usage._retry_delay(st, 3, err, now) is None  # attempts exhausted
+    assert usage._retry_delay(st, 0, err, now - 70) is None  # would overrun the 90 s deadline
+    daily = ProviderRateLimitedError("per day", retry_after_s=None, daily=True)
+    assert usage._retry_delay(st, 0, daily, now) is None
+
+
+def test_circuit_breaker_opens_then_half_opens(engines, no_sleep):
+    eng, ro, settings = engines
+    st = _settings(settings, ai_max_retries=2, ai_breaker_failure_threshold=3, ai_breaker_open_s=60)
+    since = _max_id(eng)
+    with pytest.raises(ProviderUnavailableError):
+        analyst.ask(eng, ro, st, ScriptedProvider(*[ProviderUnavailableError("down", 503)] * 3), "q trip breaker")
+    healthy = ScriptedProvider()
+    with pytest.raises(usage.BudgetExceededError) as exc:
+        analyst.ask(eng, ro, st, healthy, "q while open")
+    assert exc.value.code == "ai_circuit_open" and healthy.calls == 0
+    # Time passes beyond the open period (and the 503 cooldown).
+    with eng.begin() as conn:
+        conn.execute(text("""UPDATE ops.ai_usage SET created_at = created_at - interval '70 seconds',
+                             retry_after_at = NULL WHERE id > :i"""), {"i": since})
+        # A trial request already in flight keeps the breaker closed to others (half-open).
+        trial = conn.execute(text("""INSERT INTO ops.ai_usage (provider, model, purpose, provider_call, status)
+                                     VALUES ('fake', 'fake-model', 'plan', true, 'in_flight') RETURNING id""")).scalar()
+    with pytest.raises(usage.BudgetExceededError):
+        analyst.ask(eng, ro, st, healthy, "q half open busy")
+    with eng.begin() as conn:
+        conn.execute(text("DELETE FROM ops.ai_usage WHERE id = :i"), {"i": trial})
+    assert analyst.ask(eng, ro, st, healthy, "q half open trial")["status"] == "success"
+    assert analyst.ask(eng, ro, st, healthy, "q closed again")["status"] == "success" and healthy.calls == 2
+
+
+def test_identical_concurrent_questions_call_the_provider_once(engines):
+    from concurrent.futures import ThreadPoolExecutor
+
+    eng, ro, settings = engines
+    st = _settings(settings, ai_cache_ttl_hours=1)
+    p = ScriptedProvider(pause_s=0.6)
+    with ThreadPoolExecutor(3) as pool:
+        results = list(pool.map(lambda _: analyst.ask(eng, ro, st, p, "How many countries? (single flight)"), range(3)))
+    assert p.calls == 1
+    assert sum(1 for r in results if r.get("deduplicated")) == 2
+    assert len({r["answer"] for r in results}) == 1
+
+
+def test_api_maps_open_breaker_to_503_with_retry_after(engines, client, monkeypatch):
+    from app.api import routes_intel
+    from app.main import app
+
+    eng, _, settings = engines
+    st = _settings(settings, gemini_api_key=settings.gemini_api_key or __import__("pydantic").SecretStr("unused-key"),
+                   ai_breaker_failure_threshold=2)
+    with eng.begin() as conn:
+        for _ in range(2):
+            conn.execute(text("""INSERT INTO ops.ai_usage (provider, model, purpose, provider_call, status, http_status)
+                                 VALUES ('gemini', 'm', 'plan', true, 'unavailable', 503)"""))
+    app.dependency_overrides[routes_intel.settings_dep] = lambda: st
+    try:
+        r = client.post("/api/v1/ai/ask", json={"question": "Revenue by region?", "use_cache": False})
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "ai_circuit_open"
+    assert int(r.headers["retry-after"]) >= 1 and r.json()["detail"]["fallback"]["suggested_queries"]

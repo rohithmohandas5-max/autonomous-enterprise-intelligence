@@ -279,11 +279,24 @@ def ask(engine: Engine, readonly_engine: Engine, settings: Settings, provider: L
                                                 "message": f"Questions are limited to {MAX_QUESTION_LENGTH} characters."}}
     version = usage.data_version(engine)
     key = usage.cache_key(question, provider.model, version, context)
-    if use_cache and settings.ai_cache_ttl_hours > 0:
+    caching = use_cache and settings.ai_cache_ttl_hours > 0
+    if caching:
         hit = usage.cache_get(engine, key)
         if hit is not None:
             usage.record_cache_hit(engine, provider.name, provider.model)
             return {**hit, "cached": True, "provider_requests": 0}
+    # Identical concurrent questions: only the first calls the provider; the others reuse its answer.
+    with usage.single_flight(key, settings.ai_request_deadline_s) as waited:
+        if waited and caching:
+            hit = usage.cache_get(engine, key)
+            if hit is not None:
+                usage.record_cache_hit(engine, provider.name, provider.model)
+                return {**hit, "cached": True, "provider_requests": 0, "deduplicated": True}
+        return _ask_uncached(engine, readonly_engine, settings, provider, question, context, version, key, started)
+
+
+def _ask_uncached(engine: Engine, readonly_engine: Engine, settings: Settings, provider: LLMProvider, question: str,
+                  context: dict | None, version: str, key: str, started: float) -> dict[str, Any]:
 
     def call(purpose: str, system: str, prompt: str, schema: dict | None) -> dict:
         return usage.call_provider(engine, settings, provider, purpose, system, prompt, schema)

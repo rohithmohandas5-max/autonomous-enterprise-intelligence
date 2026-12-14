@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ApiError, api, downloadUrl } from "../api/client";
 import { useApi } from "../api/hooks";
 import { Card, LinkButton, PageHeader, Segmented } from "../components/Card";
@@ -90,13 +90,29 @@ function fmtTime(iso?: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 
-function AiError({ error }: { error: unknown }) {
+/** Short headline per failure code; the API's message gives the detail. */
+export const AI_ERROR_TITLES: Record<string, string> = {
+  cancelled: "Request cancelled",
+  ai_not_configured: "The AI analyst is not configured",
+  ai_rate_limited: "Gemini asked AEIP to slow down",
+  ai_minute_limit: "Per-minute AI limit reached",
+  ai_daily_budget_exhausted: "Daily AI budget used up",
+  ai_circuit_open: "AI requests are paused after repeated provider failures",
+  ai_provider_unavailable: "Gemini is temporarily unavailable",
+  ai_provider_error: "Gemini returned an error",
+  rate_limited: "Too many requests",
+};
+
+export function AiError({ error }: { error: unknown }) {
   const detail = error instanceof ApiError && error.detail && typeof error.detail === "object" ? (error.detail as AiErrorDetail) : null;
   const run = useMutation({ mutationFn: (id: string) => api.post<QueryResult>(`/sql/queries/${id}/run`, {}) });
+  if (detail?.code === "cancelled")
+    return <p role="status" className="rounded-lg border border-line bg-white p-3 text-sm text-ink-2">Request cancelled. If the model had already answered, asking again is served from the cache without a new AI request.</p>;
   if (!detail?.code) return <ErrorState error={error} />;
   return (
     <div role="alert" className="space-y-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
-      <p className="font-medium">{detail.message}</p>
+      {AI_ERROR_TITLES[detail.code] && <p className="font-semibold">{AI_ERROR_TITLES[detail.code]}</p>}
+      <p className={AI_ERROR_TITLES[detail.code] ? "text-ink-2" : "font-medium"}>{detail.message}</p>
       {detail.retry_at && <p className="text-ink-2">AI questions can resume after {fmtTime(detail.retry_at)}.</p>}
       {detail.fallback && detail.fallback.suggested_queries.length > 0 && (
         <div>
@@ -147,7 +163,14 @@ function Ask({ status }: { status?: AiStatus }) {
   const [q, setQ] = useState("");
   const qc = useQueryClient();
   const refreshUsage = () => qc.invalidateQueries({ queryKey: ["/ai/usage"] });
-  const m = useMutation({ mutationFn: (question: string) => api.post<AskResponse>("/ai/ask", { question }), onSettled: refreshUsage });
+  const abort = useRef<AbortController | null>(null);
+  const m = useMutation({
+    mutationFn: (question: string) => {
+      abort.current = new AbortController();
+      return api.post<AskResponse>("/ai/ask", { question }, abort.current.signal);
+    },
+    onSettled: refreshUsage,
+  });
   const ex = useMutation({ mutationFn: (id: string) => api.post<Explanation>("/ai/explain", { response_id: id }), onSettled: refreshUsage });
   const disabled = status && !status.configured;
   const r = m.data;
@@ -171,6 +194,11 @@ function Ask({ status }: { status?: AiStatus }) {
             <button type="submit" disabled={disabled || m.isPending || !q.trim()} className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
               {m.isPending ? "Thinking…" : "Ask"}
             </button>
+            {m.isPending && (
+              <button type="button" onClick={() => abort.current?.abort()} className="rounded-md border border-line px-3 py-1.5 text-xs font-medium hover:bg-canvas">
+                Cancel
+              </button>
+            )}
             {!disabled && EXAMPLES.map((e) => <button type="button" key={e} onClick={() => setQ(e)} className="rounded-full border border-line px-2.5 py-1 text-[11px] text-ink-2 hover:bg-canvas">{e}</button>)}
           </div>
         </form>
