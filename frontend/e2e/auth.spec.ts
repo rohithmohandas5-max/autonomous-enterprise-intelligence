@@ -37,6 +37,6 @@ test("signed-in user sees their role and can sign out", async ({ browser }) => {
 test("administration page lists accounts and the audit log", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "Administration" })).toBeVisible();
-  await expect(page.getByText(process.env.E2E_EMAIL!)).toBeVisible();
-  await expect(page.getByText("Audit log")).toBeVisible();
+  await expect(page.getByRole("cell", { name: process.env.E2E_EMAIL!, exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Audit log" })).toBeVisible();
 });

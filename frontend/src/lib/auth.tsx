@@ -68,7 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.post("/auth/logout", {});
     } finally {
-      qc.clear();
+      // Keep the auth-me query itself (its observer must see the change); drop all cached data.
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME[0] });
       qc.setQueryData(ME, null);
     }
   }, [qc]);
