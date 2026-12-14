@@ -1,11 +1,12 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { FilterBar } from "./FilterBar";
 import { Tag } from "./Badge";
+import { useAuth, type Role } from "../lib/auth";
 
-export const NAV: { to: string; label: string; icon: string; filters: boolean }[] = [
+export const NAV: { to: string; label: string; icon: string; filters: boolean; role?: Role }[] = [
   { to: "/", label: "Executive overview", icon: "◧", filters: true },
   { to: "/sales", label: "Sales & revenue", icon: "▤", filters: true },
   { to: "/customers", label: "Customers & retention", icon: "◉", filters: true },
@@ -16,9 +17,10 @@ export const NAV: { to: string; label: string; icon: string; filters: boolean }[
   { to: "/churn", label: "Churn risk", icon: "◔", filters: false },
   { to: "/anomalies", label: "Anomalies", icon: "⚑", filters: false },
   { to: "/insights", label: "Root cause & scenarios", icon: "⌘", filters: true },
-  { to: "/analyst", label: "AI analyst & SQL", icon: "✦", filters: false },
+  { to: "/analyst", label: "AI analyst & SQL", icon: "✦", filters: false, role: "analyst" },
   { to: "/data-quality", label: "Data quality", icon: "✓", filters: false },
   { to: "/reports", label: "Reports & exports", icon: "⎙", filters: true },
+  { to: "/admin", label: "Administration", icon: "⚙", filters: false, role: "admin" },
 ];
 
 export interface Health {
@@ -26,7 +28,7 @@ export interface Health {
   reasons: string[];
   database: string;
   warehouse_ready: boolean;
-  ai_analyst_configured: boolean;
+  ai_analyst_configured?: boolean;
   last_pipeline_run?: { status: string } | null;
 }
 
@@ -47,10 +49,12 @@ export function healthBanner(h: Health | undefined, unreachable: boolean): strin
 
 export function Layout() {
   const loc = useLocation();
+  const { user, can, logout } = useAuth();
+  const nav = NAV.filter((n) => !n.role || can(n.role));
   // Polled so the indicator recovers on its own (e.g. after the database is restarted). Never calls the AI model.
   const health = useQuery({ queryKey: ["/health"], queryFn: () => api.get<Health>("/health"), refetchInterval: 30_000 });
   const banner = healthBanner(health.data, health.isError && !health.data);
-  const current = NAV.find((n) => n.to === loc.pathname) ?? NAV[0];
+  const current = NAV.find((n) => n.to === loc.pathname) ?? { ...NAV[0], filters: false };
   return (
     <div className="flex h-full">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-white md:flex">
@@ -59,7 +63,7 @@ export function Layout() {
           <p className="text-[11px] text-ink-3">Analytics &amp; decision platform</p>
         </div>
         <nav className="flex-1 overflow-y-auto p-2" aria-label="Main">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <NavLink key={n.to} to={{ pathname: n.to, search: loc.search }} end={n.to === "/"}
               className={({ isActive }) => clsx("mb-0.5 flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px]",
                 isActive ? "bg-brand-soft font-medium text-brand" : "text-ink-2 hover:bg-canvas")}>
@@ -82,11 +86,19 @@ export function Layout() {
             <div className="flex items-center gap-2">
               <select className="rounded-md border border-line px-2 py-1 text-xs md:hidden" value={current.to} aria-label="Navigate"
                 onChange={(e) => (window.location.href = e.target.value + loc.search)}>
-                {NAV.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}
+                {nav.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}
               </select>
               <Tag tone="synthetic">Synthetic data</Tag>
               <span className="hidden text-[11px] text-ink-3 lg:inline">Simulated business records for demonstration — not a real company.</span>
             </div>
+            {user && (
+              <div className="flex items-center gap-3 text-xs text-ink-2">
+                <Link to="/account" className="hover:underline" title="Account and password">
+                  {user.display_name || user.email} <span className="text-ink-3">· {user.role}</span>
+                </Link>
+                <button onClick={() => logout()} className="rounded-md border border-line px-2 py-1 hover:bg-canvas">Sign out</button>
+              </div>
+            )}
           </div>
           {current.filters && <div className="mt-2"><FilterBar /></div>}
         </header>

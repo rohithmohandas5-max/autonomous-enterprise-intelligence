@@ -1,14 +1,8 @@
 import pytest
-from fastapi.testclient import TestClient
 
 pytestmark = pytest.mark.integration
 
-
-@pytest.fixture(scope="module")
-def client():
-    from app.main import app
-
-    return TestClient(app)
+# ``client`` (signed in as an administrator) comes from conftest.py.
 
 
 @pytest.mark.parametrize("path", [
@@ -80,19 +74,20 @@ def test_report_generation_and_download(client):
     assert dl.status_code == 200 and dl.content[:4] == b"%PDF"
 
 
-def test_pipeline_trigger_requires_admin_outside_development(client, monkeypatch):
-    from app.core.config import get_settings
-
-    s = get_settings()
-    monkeypatch.setattr(s, "app_env", "production")
-    monkeypatch.setattr(s, "admin_api_key", None)
-    assert client.post("/api/v1/pipeline/runs", json={"steps": ["kpi_snapshot"]}).status_code == 503
+def test_pipeline_trigger_requires_admin(role_client, monkeypatch):
+    """v1.1: an administrator session or the service X-API-Key; no development bypass any more."""
+    from fastapi.testclient import TestClient
     from pydantic import SecretStr
 
-    monkeypatch.setattr(s, "admin_api_key", SecretStr("secret-test-key"))
-    assert client.post("/api/v1/pipeline/runs", json={"steps": ["kpi_snapshot"]}).status_code == 401
-    assert client.post("/api/v1/pipeline/runs", json={"steps": ["kpi_snapshot"]},
-                       headers={"X-API-Key": "wrong"}).status_code == 401
+    from app.core.config import get_settings
+    from app.main import app
+
+    monkeypatch.setattr(get_settings(), "admin_api_key", SecretStr("secret-test-key"))
+    anon = TestClient(app)
+    body = {"steps": ["kpi_snapshot"]}
+    assert anon.post("/api/v1/pipeline/runs", json=body).status_code == 401
+    assert anon.post("/api/v1/pipeline/runs", json=body, headers={"X-API-Key": "wrong"}).status_code == 401
+    assert role_client("analyst").post("/api/v1/pipeline/runs", json=body).status_code == 403
 
 
 def test_statement_timeout_is_reported_as_timeout_not_outage():

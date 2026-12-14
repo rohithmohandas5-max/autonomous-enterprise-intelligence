@@ -18,8 +18,30 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     log_level: str = "INFO"
+    # text | json (json = one object per line, for Cloud Logging). Empty = json in production, else text.
+    log_format: str = ""
+    # Directory of the built SPA (frontend/dist). When set, the API also serves the web app (same origin).
+    frontend_dist_dir: str = ""
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     admin_api_key: SecretStr | None = None
+    # Public base URL of the web app, used to build invitation / reset links (e.g. https://aeip-xyz.a.run.app).
+    public_base_url: str = "http://localhost:5173"
+
+    # --- Authentication (server-side sessions in an HttpOnly cookie) ---
+    session_idle_minutes: int = Field(default=30, ge=5, le=24 * 60)
+    session_absolute_hours: int = Field(default=12, ge=1, le=24 * 7)
+    # None = Secure cookies outside development/test (always on in production).
+    session_cookie_secure: bool | None = None
+    login_max_failures: int = Field(default=5, ge=3, le=20)
+    login_lockout_minutes: int = Field(default=15, ge=1, le=24 * 60)
+    password_min_length: int = Field(default=12, ge=10, le=64)
+    # 0 = no forced periodic expiry (NIST SP 800-63B advises against it); >0 forces a change after N days.
+    password_max_age_days: int = Field(default=0, ge=0, le=3650)
+    account_token_ttl_minutes: int = Field(default=60 * 24, ge=10, le=60 * 24 * 7)
+
+    # --- Request rate limits (per client IP, per instance; 0 disables) ---
+    rate_limit_per_minute: int = Field(default=300, ge=0, le=100_000)
+    login_rate_limit_per_minute: int = Field(default=10, ge=0, le=1000)
 
     postgres_host: str = "localhost"
     postgres_port: int = 5432
@@ -60,6 +82,16 @@ class Settings(BaseSettings):
     @property
     def data_reference_date(self) -> date:
         return self.data_end_date or date.today()
+
+    @property
+    def cookie_secure(self) -> bool:
+        if self.session_cookie_secure is not None and self.app_env not in ("production",):
+            return self.session_cookie_secure
+        return self.app_env not in ("development", "test")
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
 
     @property
     def cors_origin_list(self) -> list[str]:

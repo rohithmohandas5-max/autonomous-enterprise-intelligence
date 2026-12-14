@@ -3,46 +3,77 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app import __version__
+from app.api.routes_auth import router as auth_router
+from app.api.routes_core import public_router
 from app.api.routes_core import router as core_router
 from app.api.routes_intel import router as intel_router
+from app.auth.deps import CSRF_HEADER, require_viewer
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.core.security import enforce, security_headers
 
 settings = get_settings()
-configure_logging(settings.log_level)
+configure_logging(settings.log_level, settings.log_format or ("json" if settings.is_production else "text"))
 log = logging.getLogger("aeip.api")
+_REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 app = FastAPI(
     title="Autonomous Enterprise Intelligence Platform API",
     version=__version__,
     description="Analytics, KPIs, forecasting, churn, anomaly detection, root-cause analysis, scenarios, reports "
-                "and a guarded AI analyst over a PostgreSQL warehouse. Business data is synthetic.",
+                "and a guarded AI analyst over a PostgreSQL warehouse. Business data is synthetic. "
+                "Every route except /health needs a signed-in session (cookie) with a suitable role.",
+    # Interactive docs are a development aid; production exposes no schema browser.
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 app.add_middleware(GZipMiddleware, minimum_size=2048)
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False,
-                   allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-API-Key"])
+if settings.cors_origin_list:
+    # Only needed when the web app is served from another origin (e.g. the Vite dev server without
+    # its proxy). Credentials are allowed for the listed origins only; never use "*".
+    app.add_middleware(CORSMiddleware, allow_origins=[o for o in settings.cors_origin_list if o != "*"],
+                       allow_credentials=True, allow_methods=["GET", "POST", "PATCH"],
+                       allow_headers=["Content-Type", "X-API-Key", CSRF_HEADER])
 
 
 @app.middleware("http")
 async def request_context(request: Request, call_next):
-    request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+    supplied = request.headers.get("x-request-id", "")
+    request_id = supplied if _REQUEST_ID.match(supplied) else uuid.uuid4().hex[:12]
     started = time.perf_counter()
-    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/api/") and not path.startswith("/api/v1/health"):
+        try:
+            enforce("api", request.client.host if request.client else None, settings.rate_limit_per_minute)
+        except HTTPException as exc:
+            response = JSONResponse(status_code=429, content={"detail": exc.detail}, headers=exc.headers)
+        else:
+            response = await call_next(request)
+    else:
+        response = await call_next(request)
     elapsed = (time.perf_counter() - started) * 1000
     response.headers["X-Request-ID"] = request_id
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    log.info("%s %s %s %.0fms id=%s", request.method, request.url.path, response.status_code, elapsed, request_id)
+    for name, value in security_headers(path, settings.is_production).items():
+        response.headers.setdefault(name, value)
+    user = getattr(request.state, "user", None)
+    log.info("%s %s %s %.0fms id=%s", request.method, path, response.status_code, elapsed, request_id,
+             extra={"request_id": request_id, "user": user.email if user else None,
+                    "http": {"method": request.method, "path": path, "status": response.status_code,
+                             "latency_ms": round(elapsed, 1)}})
     return response
 
 
@@ -76,10 +107,25 @@ async def unhandled(_: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
-app.include_router(core_router, prefix="/api/v1")
-app.include_router(intel_router, prefix="/api/v1")
+app.include_router(public_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
+# Every data route needs at least the viewer role; stricter routes add analyst/admin checks.
+app.include_router(core_router, prefix="/api/v1", dependencies=[Depends(require_viewer)])
+app.include_router(intel_router, prefix="/api/v1", dependencies=[Depends(require_viewer)])
 
-
-@app.get("/", include_in_schema=False)
-def root() -> dict:
-    return {"name": app.title, "version": __version__, "docs": "/docs", "health": "/api/v1/health"}
+_dist = Path(settings.frontend_dist_dir).resolve() if settings.frontend_dist_dir else None
+if _dist and (_dist / "index.html").is_file():
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        """Serve the built web app (single-container deployment). Unknown paths get index.html."""
+        if path.startswith("api/"):
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        candidate = (_dist / path).resolve()
+        if path and candidate.is_file() and candidate.is_relative_to(_dist):
+            cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+            return FileResponse(candidate, headers={"Cache-Control": cache})
+        return FileResponse(_dist / "index.html", headers={"Cache-Control": "no-cache"})
+else:
+    @app.get("/", include_in_schema=False)
+    def root() -> dict:
+        return {"name": app.title, "version": __version__, "health": "/api/v1/health"}

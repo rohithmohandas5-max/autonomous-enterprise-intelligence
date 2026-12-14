@@ -5,6 +5,8 @@ import { defineConfig } from "@playwright/test";
 // PW_CHANNEL=chrome|msedge to use an installed browser instead of the bundled Chromium.
 export default defineConfig({
   testDir: "./e2e",
+  // Signs in once (E2E_EMAIL / E2E_PASSWORD) and reuses the session cookie in every test.
+  globalSetup: "./e2e/global-setup.ts",
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
@@ -13,5 +15,6 @@ export default defineConfig({
     channel: process.env.PW_CHANNEL || undefined,
     viewport: { width: 1440, height: 950 },
     trace: "retain-on-failure",
+    storageState: "e2e/.auth/state.json",
   },
 });

@@ -3,7 +3,6 @@
 from datetime import UTC, datetime
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.ai import analyst, usage
@@ -173,7 +172,7 @@ def test_usage_tokens_are_estimated_when_provider_reports_none(engines):
     assert est is True and total > 0
 
 
-def test_api_returns_429_with_retry_after_and_fallback(engines):
+def test_api_returns_429_with_retry_after_and_fallback(engines, client):
     from app.api import routes_intel
     from app.main import app
 
@@ -183,7 +182,6 @@ def test_api_returns_429_with_retry_after_and_fallback(engines):
                                      or __import__("pydantic").SecretStr("test-key-not-used")})
     app.dependency_overrides[routes_intel.settings_dep] = lambda: st
     try:
-        client = TestClient(app)
         r = client.post("/api/v1/ai/ask", json={"question": "Which region had the highest net sales growth?",
                                                 "use_cache": False})
         assert r.status_code == 429, r.text
@@ -196,10 +194,7 @@ def test_api_returns_429_with_retry_after_and_fallback(engines):
         app.dependency_overrides.clear()
 
 
-def test_usage_and_explain_endpoints(engines):
-    from app.main import app
-
-    client = TestClient(app)
+def test_usage_and_explain_endpoints(engines, client):
     u = client.get("/api/v1/ai/usage")
     assert u.status_code == 200
     body = u.json()

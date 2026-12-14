@@ -63,3 +63,6 @@ dbt/.user.yml
 frontend/test-results/
 frontend/playwright-report/
 frontend/*.tsbuildinfo
+
+# Playwright signed-in session (contains a session cookie)
+frontend/e2e/.auth/

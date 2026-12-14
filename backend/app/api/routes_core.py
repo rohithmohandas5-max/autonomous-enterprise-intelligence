@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
@@ -13,24 +14,29 @@ from app.analytics import sql_library
 from app.analytics.filters import AnalyticsFilters
 from app.analytics.kpi_engine import KPI_REGISTRY, compute_kpis
 from app.api.deps import engine_dep, filters_dep, readonly_engine_dep, settings_dep
+from app.auth.deps import SESSION_COOKIE
+from app.auth.service import resolve_session
 from app.core.config import Settings
 from app.services import analytics_service as svc
 
 router = APIRouter()
+# Liveness/readiness probes: the only routes that answer without a session.
+public_router = APIRouter()
 
 
 REQUIRED_RELATIONS = ("analytics.fact_sales", "analytics.fact_orders", "analytics.dim_customer",
                       "analytics.mart_monthly_kpis", "ops.pipeline_runs")
 
 
-@router.get("/health", tags=["system"])
-def health(engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)) -> dict:
+@public_router.get("/health", tags=["system"])
+def health(request: Request, engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)) -> dict:
     """Overall status from the core dependencies only; the optional AI analyst is reported separately.
 
     * ``ok``          - database reachable and the warehouse is built and populated.
     * ``degraded``    - database reachable, but the warehouse is missing, empty or the last load failed.
     * ``unavailable`` - the database cannot be reached, so no analytics can be served.
-    The endpoint itself always answers 200 (it is also the container liveness probe).
+    The endpoint itself always answers 200 (it is also the container liveness probe). Without a
+    session it returns only the status fields, not internal details.
     """
     db_ok, missing, has_rows, last_run, data_range = False, list(REQUIRED_RELATIONS), False, None, None
     db_error = None
@@ -66,12 +72,13 @@ def health(engine: Engine = Depends(engine_dep), settings: Settings = Depends(se
         reasons.append("pipeline_running")
     status = "unavailable" if not db_ok else ("ok" if warehouse_ready and "last_pipeline_run_failed" not in reasons
                                                else "degraded")
+    summary = {"status": status, "reasons": reasons, "database": "up" if db_ok else "down",
+               "warehouse_ready": warehouse_ready}
+    if not _signed_in(request, engine, settings, db_ok):
+        return summary
     return {
-        "status": status,
-        "reasons": reasons,
-        "database": "up" if db_ok else "down",
+        **summary,
         "database_error": db_error,
-        "warehouse_ready": warehouse_ready,
         "missing_relations": missing if db_ok else [],
         "data_range": data_range,
         "ai_analyst_configured": settings.gemini_configured,
@@ -80,6 +87,28 @@ def health(engine: Engine = Depends(engine_dep), settings: Settings = Depends(se
         "environment": settings.app_env,
         "last_pipeline_run": last_run,
     }
+
+
+def _signed_in(request: Request, engine: Engine, settings: Settings, db_ok: bool) -> bool:
+    if not db_ok or not request.cookies.get(SESSION_COOKIE):
+        return False
+    try:
+        return resolve_session(engine, settings, request.cookies.get(SESSION_COOKIE)) is not None
+    except Exception:  # noqa: BLE001 - e.g. migration 0004 not applied yet
+        return False
+
+
+@public_router.get("/health/ready", tags=["system"])
+def ready(engine: Engine = Depends(engine_dep)) -> JSONResponse:
+    """Readiness probe: 200 only when the database answers and the warehouse has data, else 503."""
+    try:
+        with engine.connect() as conn:
+            ok = bool(conn.execute(text("SELECT to_regclass('analytics.fact_sales') IS NOT NULL "
+                                        "AND to_regclass('ops.app_users') IS NOT NULL")).scalar())
+            ok = ok and bool(conn.execute(text("SELECT EXISTS (SELECT 1 FROM analytics.fact_sales)")).scalar())
+    except Exception:  # noqa: BLE001
+        ok = False
+    return JSONResponse({"ready": ok}, status_code=200 if ok else 503)
 
 
 @router.get("/meta/filters", tags=["system"])

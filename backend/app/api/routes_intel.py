@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -28,7 +28,10 @@ from app.ai.provider import (
 from app.ai.usage import BudgetExceededError
 from app.analytics import sql_library
 from app.analytics.filters import AnalyticsFilters
-from app.api.deps import engine_dep, filters_dep, readonly_engine_dep, require_admin, settings_dep
+from app.api.deps import engine_dep, filters_dep, readonly_engine_dep, settings_dep
+from app.auth import service as auth
+from app.auth.deps import client_ip, require_admin_role, require_analyst
+from app.auth.service import CurrentUser
 from app.core.config import Settings
 from app.reporting import service as reports
 from app.services import analytics_service as svc
@@ -97,13 +100,13 @@ def ai_status(settings: Settings = Depends(settings_dep)) -> dict:
     }
 
 
-@router.get("/ai/usage", tags=["ai analyst"])
+@router.get("/ai/usage", tags=["ai analyst"], dependencies=[Depends(require_analyst)])
 def ai_usage(engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)) -> dict:
     """AEIP's own accounting of AI requests and tokens (not Google's remaining quota)."""
     return usage.usage_summary(engine, settings)
 
 
-@router.get("/ai/schema", tags=["ai analyst"])
+@router.get("/ai/schema", tags=["ai analyst"], dependencies=[Depends(require_analyst)])
 def ai_schema(ro: Engine = Depends(readonly_engine_dep)) -> dict:
     cat = load_catalog(ro)
     return {"tables": [{"schema": s, "table": t, "columns": [{"name": c, "type": d} for c, d in cols]}
@@ -139,7 +142,7 @@ def _run_ai(fn, question: str | None):
         raise _ai_error(502, "ai_provider_error", str(exc), question) from exc
 
 
-@router.post("/ai/ask", tags=["ai analyst"])
+@router.post("/ai/ask", tags=["ai analyst"], dependencies=[Depends(require_analyst)])
 def ai_ask(req: AskRequest, engine: Engine = Depends(engine_dep), ro: Engine = Depends(readonly_engine_dep),
            settings: Settings = Depends(settings_dep)) -> dict:
     try:
@@ -151,7 +154,7 @@ def ai_ask(req: AskRequest, engine: Engine = Depends(engine_dep), ro: Engine = D
                    req.question)
 
 
-@router.post("/ai/explain", tags=["ai analyst"])
+@router.post("/ai/explain", tags=["ai analyst"], dependencies=[Depends(require_analyst)])
 def ai_explain(req: ExplainRequest, engine: Engine = Depends(engine_dep),
                settings: Settings = Depends(settings_dep)) -> dict:
     """Optional AI-written interpretation of an answer already shown (one extra provider request)."""
@@ -165,7 +168,7 @@ def ai_explain(req: ExplainRequest, engine: Engine = Depends(engine_dep),
         raise HTTPException(404, detail={"code": "answer_not_found", "message": str(exc)}) from exc
 
 
-@router.post("/ai/sql", tags=["ai analyst"])
+@router.post("/ai/sql", tags=["ai analyst"], dependencies=[Depends(require_analyst)])
 def ai_sql(req: SqlRequest, engine: Engine = Depends(engine_dep), ro: Engine = Depends(readonly_engine_dep),
            settings: Settings = Depends(settings_dep)) -> dict:
     """SQL workbench: the same guard and read-only execution path as the AI analyst, no LLM involved."""
@@ -267,7 +270,7 @@ def list_reports(limit: int = Query(50, ge=1, le=200), engine: Engine = Depends(
     return reports.list_reports(engine, limit)
 
 
-@router.post("/reports", tags=["reports"])
+@router.post("/reports", tags=["reports"], dependencies=[Depends(require_analyst)])
 def create_report(req: ReportRequest, engine: Engine = Depends(engine_dep),
                   settings: Settings = Depends(settings_dep)) -> dict:
     try:
@@ -369,9 +372,10 @@ def _run_pipeline_bg(run_id: UUID, steps: list[str] | None, settings: Settings, 
         _pipeline_lock.release()
 
 
-@router.post("/pipeline/runs", tags=["pipeline"], status_code=202, dependencies=[Depends(require_admin)])
-def start_pipeline(req: PipelineRequest, background: BackgroundTasks, engine: Engine = Depends(engine_dep),
-                   settings: Settings = Depends(settings_dep)) -> dict:
+@router.post("/pipeline/runs", tags=["pipeline"], status_code=202)
+def start_pipeline(req: PipelineRequest, request: Request, background: BackgroundTasks,
+                   engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep),
+                   admin: CurrentUser = Depends(require_admin_role)) -> dict:
     with engine.connect() as conn:
         running = conn.execute(text("""SELECT run_id FROM ops.pipeline_runs WHERE status = 'running'
             AND started_at > now() - INTERVAL '2 hours' LIMIT 1""")).scalar()
@@ -379,17 +383,19 @@ def start_pipeline(req: PipelineRequest, background: BackgroundTasks, engine: En
         raise HTTPException(409, detail=f"A pipeline run is already in progress ({running or 'this process'})")
     run_id = uuid4()
     background.add_task(_run_pipeline_bg, run_id, req.steps, settings, engine)
+    auth.audit(engine, "pipeline_run_start", actor=admin, target=str(run_id), ip=client_ip(request),
+               details={"steps": req.steps or "all"})
     return {"run_id": str(run_id), "status": "queued", "steps": req.steps or "all"}
 
 
-@router.get("/pipeline/runs", tags=["pipeline"])
+@router.get("/pipeline/runs", tags=["pipeline"], dependencies=[Depends(require_analyst)])
 def pipeline_runs(limit: int = Query(20, ge=1, le=100), engine: Engine = Depends(engine_dep)) -> list[dict]:
     with engine.connect() as conn:
         return [dict(r) for r in conn.execute(text("""SELECT run_id, flow_name, trigger, status, started_at, finished_at,
             steps, error FROM ops.pipeline_runs ORDER BY started_at DESC LIMIT :l"""), {"l": limit}).mappings()]
 
 
-@router.get("/pipeline/runs/{run_id}", tags=["pipeline"])
+@router.get("/pipeline/runs/{run_id}", tags=["pipeline"], dependencies=[Depends(require_analyst)])
 def pipeline_run(run_id: UUID, engine: Engine = Depends(engine_dep)) -> dict:
     with engine.connect() as conn:
         row = conn.execute(text("SELECT * FROM ops.pipeline_runs WHERE run_id = :r"), {"r": str(run_id)}).mappings().first()
