@@ -1,5 +1,7 @@
 # Project status
 
+> **2026-12-15 update** ? The hosting/free-tier branch is under validation. See [current verification](V1_1_VERIFICATION.md) and [the free hosting procedure](FREE_HOSTING.md). Earlier cloud plans and test counts below are historical. No paid provisioning or release is approved.
+
 **Last updated:** 2026-12-15 · **Version:** 1.1.0 (branch `hardening/v1.1`) · v1.0.0 = `1b9451e`.
 Plan: [V1_1_IMPLEMENTATION_PLAN.md](V1_1_IMPLEMENTATION_PLAN.md). Audit: [V1_1_INITIAL_AUDIT.md](V1_1_INITIAL_AUDIT.md).
 Readiness: [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md).

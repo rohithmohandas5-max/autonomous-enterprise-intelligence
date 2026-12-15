@@ -71,6 +71,7 @@ def run_query(engine: Engine, query_id: str, max_rows: int = 1000) -> dict:
     started = time.perf_counter()
     with engine.connect() as conn, conn.begin():
         conn.execute(text("SET TRANSACTION READ ONLY"))
+        conn.execute(text("SET LOCAL statement_timeout = 10000"))
         result = conn.execute(text(f"SELECT * FROM ({q.sql}) AS library_query LIMIT :lim"), {"lim": max_rows + 1})
         columns = list(result.keys())
         rows = [list(r) for r in result.fetchall()]

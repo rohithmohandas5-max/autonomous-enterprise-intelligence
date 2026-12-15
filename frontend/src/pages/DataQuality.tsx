@@ -1,3 +1,4 @@
+import { useAuth } from "../lib/auth";
 import { useState } from "react";
 import { useApi } from "../api/hooks";
 import { Card, LinkButton, PageHeader } from "../components/Card";
@@ -19,9 +20,11 @@ interface Dq {
 }
 
 export default function DataQuality() {
+  const { can } = useAuth();
+  const inspect = can("admin");
   const q = useApi<Dq>("/data-quality");
   const [ds, setDs] = useState<string | null>(null);
-  const samples = useApi<Record<string, unknown>[]>(`/data-quality/quarantine/${ds}`, { limit: 50 }, !!ds);
+  const samples = useApi<Record<string, unknown>[]>(`/data-quality/quarantine/${ds}`, { limit: 50 }, inspect && !!ds);
   return (
     <div className="space-y-4">
       <PageHeader title="Data quality" description="Every pipeline run validates completeness, validity, uniqueness, consistency, referential integrity, freshness, volume and schema drift. Rows that fail are quarantined, not loaded. dbt tests are included."
@@ -80,8 +83,8 @@ export default function DataQuality() {
                     { key: "schema_changed", label: "Schema change", render: (r) => (r.schema_changed ? <Badge value="changed" tone="warn" /> : "no") },
                   ]} />
                 </Card>
-                <Card title="Quarantine" subtitle="Click a row to inspect sampled records">
-                  <DataTable rows={d.quarantine} onRowClick={(r) => setDs(String(r.dataset))} columns={[
+                <Card title="Quarantine" subtitle={inspect ? "Click a row to inspect sampled records" : "Record details require administrator access"}>
+                  <DataTable rows={d.quarantine} onRowClick={inspect ? (r) => setDs(String(r.dataset)) : undefined} columns={[
                     { key: "dataset", label: "Dataset" }, { key: "rule", label: "Rule" }, { key: "reason", label: "Reason" },
                     { key: "sampled_rows", label: "Rows", align: "right" },
                   ]} />

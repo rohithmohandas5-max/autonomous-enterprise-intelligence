@@ -22,8 +22,15 @@ SCHEMAS = ("raw", "staging", "intermediate", "analytics", "ml", "ops")
 # Tables that legitimately differ after a migration (sessions, usage accounting, audit trail).
 VOLATILE = {"ops.auth_sessions", "ops.audit_events", "ops.ai_usage", "ops.ai_response_cache", "ops.ai_query_log"}
 TOTALS = {
-    "net_sales": "SELECT round(coalesce(sum(net_sales), 0), 2) FROM analytics.fact_sales",
-    "orders": "SELECT count(DISTINCT order_id) FROM analytics.fact_sales",
+    "net_sales": "SELECT round(coalesce(sum(net_sales), 0), 2) FROM analytics.fact_sales WHERE is_revenue_order",
+    "orders": "SELECT count(DISTINCT order_id) FROM analytics.fact_sales WHERE is_revenue_order",
+    "refunds": "SELECT round(coalesce(sum(refund_amount),0),2) FROM analytics.fact_sales WHERE is_revenue_order",
+    "net_revenue": "SELECT round(coalesce(sum(net_sales-refund_amount),0),2) FROM analytics.fact_sales WHERE is_revenue_order",
+    "cancelled_orders": "SELECT count(*) FROM analytics.fact_orders WHERE status='cancelled'",
+    "forecast": """SELECT round(coalesce(sum(predicted),0)::numeric,2) FROM ml.forecast_points
+        JOIN ml.model_runs USING(model_run_id) WHERE is_selected AND metric='net_sales' AND point_type='forecast'""",
+    "churn_scores": "SELECT count(*) FROM ml.churn_scores JOIN ml.model_runs USING(model_run_id) WHERE is_selected",
+    "anomalies": "SELECT count(*) FROM ml.anomalies JOIN ml.model_runs USING(model_run_id) WHERE is_selected",
     "customers": "SELECT count(*) FROM analytics.dim_customer",
     "alembic_revision": "SELECT version_num FROM ops.alembic_version",
 }
@@ -36,9 +43,10 @@ def _tables(conn) -> list[str]:
     return [r[0] for r in rows]
 
 
-def _snapshot(dsn: str) -> tuple[dict[str, int], dict[str, str]]:
-    with psycopg.connect(dsn, connect_timeout=10) as conn:
+def _snapshot(dsn: str, **conninfo) -> tuple[dict[str, int], dict[str, str]]:
+    with psycopg.connect(dsn, connect_timeout=30, **conninfo) as conn:
         conn.read_only = True
+        conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         counts = {}
         for t in _tables(conn):
             schema, name = t.split(".", 1)
@@ -47,12 +55,25 @@ def _snapshot(dsn: str) -> tuple[dict[str, int], dict[str, str]]:
             counts[t] = conn.execute(q).fetchone()[0]
         totals = {}
         for k, q in TOTALS.items():
-            try:
-                totals[k] = str(conn.execute(q).fetchone()[0])
-            except psycopg.Error as exc:
-                conn.rollback()
-                totals[k] = f"error: {exc.__class__.__name__}"
+            value = conn.execute(q).fetchone()
+            if not value or value[0] is None:
+                raise ValueError(f"Missing reconciliation value: {k}")
+            totals[k] = str(value[0])
     return counts, totals
+
+
+def compare(source: dict, target: dict, skip: set[str] | frozenset = frozenset()) -> tuple[list[str], dict, dict]:
+    """Compare two databases. ``source``/``target`` are psycopg.connect keyword arguments (a password may be
+    passed here programmatically; it is never printed). Tables in ``skip`` (or in VOLATILE) are not compared.
+    Returns (problems, source totals, target totals)."""
+    src_counts, src_totals = _snapshot("", **source)
+    dst_counts, dst_totals = _snapshot("", **target)
+    ignore = VOLATILE | set(skip)
+    problems = [f"{t}: source={src_counts.get(t)} target={dst_counts.get(t)}"
+                for t in sorted(set(src_counts) | set(dst_counts))
+                if t not in ignore and src_counts.get(t) != dst_counts.get(t)]
+    problems += [f"{k}: source={src_totals[k]} target={dst_totals[k]}" for k in TOTALS if src_totals[k] != dst_totals[k]]
+    return problems, src_totals, dst_totals
 
 
 def main() -> int:

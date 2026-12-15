@@ -14,7 +14,7 @@ from app.analytics import result_cache, sql_library
 from app.analytics.filters import AnalyticsFilters
 from app.analytics.kpi_engine import KPI_REGISTRY, compute_kpis
 from app.api.deps import engine_dep, filters_dep, readonly_engine_dep, settings_dep
-from app.auth.deps import SESSION_COOKIE
+from app.auth.deps import SESSION_COOKIE, require_admin_role
 from app.auth.service import resolve_session
 from app.core.config import Settings
 from app.services import analytics_service as svc
@@ -26,6 +26,31 @@ public_router = APIRouter()
 
 REQUIRED_RELATIONS = ("analytics.fact_sales", "analytics.fact_orders", "analytics.dim_customer",
                       "analytics.mart_monthly_kpis", "ops.pipeline_runs")
+
+
+@public_router.get("/live", tags=["system"])
+def live() -> dict:
+    return {"status": "ok"}
+
+
+@public_router.get("/health/ready", tags=["system"])
+def ready(engine: Engine = Depends(engine_dep), settings: Settings = Depends(settings_dep)):
+    try:
+        with engine.connect() as conn:
+            for relation in REQUIRED_RELATIONS:
+                conn.execute(text(f"SELECT 1 FROM {relation} LIMIT 0"))
+            conn.execute(text("SELECT id FROM ops.app_users LIMIT 0"))
+            if conn.execute(text("SELECT version_num FROM ops.alembic_version")).scalar_one() != "0005":
+                raise RuntimeError("Migration required")
+            conn.execute(text("SELECT content,size_bytes FROM ops.report_runs LIMIT 0"))
+            if settings.require_published_warehouse and not conn.scalar(text(
+                "SELECT obj_description('analytics'::regnamespace,'pg_namespace') = 'AEIP reconciled 0005'")):
+                raise RuntimeError("Unverified candidate")
+            if conn.scalar(text("SELECT EXISTS(SELECT FROM analytics.fact_sales WHERE is_revenue_order)")):
+                return {"ready": True}
+    except Exception:  # noqa: BLE001 - never send database diagnostics to the probe
+        logging.getLogger(__name__).warning("Dependency readiness check failed")
+    return JSONResponse({"ready": False}, status_code=503)
 
 
 @public_router.get("/health", tags=["system"])
@@ -96,19 +121,6 @@ def _signed_in(request: Request, engine: Engine, settings: Settings, db_ok: bool
         return resolve_session(engine, settings, request.cookies.get(SESSION_COOKIE)) is not None
     except Exception:  # noqa: BLE001 - e.g. migration 0004 not applied yet
         return False
-
-
-@public_router.get("/health/ready", tags=["system"])
-def ready(engine: Engine = Depends(engine_dep)) -> JSONResponse:
-    """Readiness probe: 200 only when the database answers and the warehouse has data, else 503."""
-    try:
-        with engine.connect() as conn:
-            ok = bool(conn.execute(text("SELECT to_regclass('analytics.fact_sales') IS NOT NULL "
-                                        "AND to_regclass('ops.app_users') IS NOT NULL")).scalar())
-            ok = ok and bool(conn.execute(text("SELECT EXISTS (SELECT 1 FROM analytics.fact_sales)")).scalar())
-    except Exception:  # noqa: BLE001
-        ok = False
-    return JSONResponse({"ready": ok}, status_code=200 if ok else 503)
 
 
 @router.get("/meta/filters", tags=["system"])
@@ -198,7 +210,7 @@ def data_quality(engine: Engine = Depends(engine_dep)) -> dict:
     return svc.data_quality_summary(engine)
 
 
-@router.get("/data-quality/quarantine/{dataset}", tags=["data quality"])
+@router.get("/data-quality/quarantine/{dataset}", dependencies=[Depends(require_admin_role)], tags=["data quality"])
 def quarantine(dataset: str, limit: int = Query(50, ge=1, le=500), engine: Engine = Depends(engine_dep)) -> list[dict]:
     return svc.quarantine_samples(engine, dataset, limit)
 

@@ -1,5 +1,7 @@
 # Test report
 
+> **2026-12-15 update** ? The hosting/free-tier branch is under validation. See [current verification](V1_1_VERIFICATION.md) and [the free hosting procedure](FREE_HOSTING.md). Earlier cloud plans and test counts below are historical. No paid provisioning or release is approved.
+
 Updated 2026-12-15 (v1.1). Local results are for the working tree committed on `hardening/v1.1`. The latest CI run is
 recorded in [PROJECT_STATUS.md](PROJECT_STATUS.md). Business data is synthetic (history 2023-01-01 →
 2026-12-14).

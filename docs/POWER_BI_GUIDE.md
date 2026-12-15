@@ -12,7 +12,7 @@ machine, so this step is the owner's (about 30–45 minutes).
 | Asset | Checked |
 |---|---|
 | `powerbi/power_query/*.m`: 17 queries (14 warehouse tables, forecast, churn scores, anomalies) | Every table exists; the native SQL in the prediction queries runs; every typed column exists (223 columns) |
-| `powerbi/measures.dax`: 41 measures mirroring the KPI engine | Every `Query[column]` reference (31) exists; every `[Measure]` reference is defined |
+| `powerbi/measures.dax`: 42 definitions for Desktop validation | Every `Query[column]` reference (35) exists; every `[Measure]` reference is defined |
 | `powerbi/theme.json` | The platform's colour-blind-safe palette |
 | `scripts/export_powerbi.py` | CSV export through the read-only role, for use without a database connection |
 
@@ -46,6 +46,9 @@ python scripts/validate_powerbi.py      # POWER BI VALIDATION PASSED
      - `country_code` → `DimGeography`
      - `campaign_id` → `DimCampaign` (marketing spend)
      - `DimProduct[supplier_id]` → `DimSupplier`
+   - Add the inactive relationship from DimCustomer[signup_date] to DimDate[full_date] for acquisition measures.
+   - Connect Forecast[forecast_date] to DimDate[full_date] with calendar coverage through the forecast horizon. Map FactInventory[snapshot_date] and FactMarketingSpend[spend_date] through the date dimension once each. Avoid duplicate active paths.
+   - Overall forecasts use only metric net_sales. Regional series require separate filtered visuals. Do not combine them with the overall series.
 6. **Measures:** create a table `_Measures` (Enter data, one empty column). Add each measure from
    `measures.dax`, one per *New measure*.
 7. **Theme:** View → Themes → Browse for themes → `powerbi/theme.json`.
@@ -59,9 +62,10 @@ python scripts/validate_powerbi.py      # POWER BI VALIDATION PASSED
 9. **Labels:** add a visible text box on every page: *"Synthetic data, generated for demonstration. No
    figure describes a real company."*
 10. **Save** as `powerbi/AEIP.pbix` and check the totals:
-    - Net Sales (all dates) must equal the web app's total for the same filters, about **55.52 M** in the
-      current build. `scripts/model_report.py` and `GET /api/v1/kpis` give the reference values.
-    - Orders: **215,015**.
+    - Net Sales (all dates) must equal the web app's total for the same filters, **USD 54,259,118.46** for the 2026-12-15 06:37 backup. `scripts/model_report.py` and `GET /api/v1/kpis` give the reference values.
+    - Revenue orders: **210,217**. Exclude 4,798 cancelled orders. Refunds are USD 2,569,359.28. Net revenue is USD 51,689,759.18.
+    - Overall forecast sum for that snapshot is 4,538,185.33. Compare repeat buyers with two distinct eligible orders in the period and inventory value with the average of weekly totals.
+    - Run the financial-contract tests for independent SQL expectations. Verify results in Desktop for all dates and filtered periods before accepting the PBIX. The structural validator cannot execute DAX.
 
 ## Committing the `.pbix`
 

@@ -33,17 +33,16 @@ function NewPasswordFields({ value, onChange, confirm, onConfirm }: {
 /** One-time invitation / reset link: /account/setup#purpose=invite&token=… (the token never reaches server logs). */
 export function AccountSetup() {
   const nav = useNavigate();
-  const [token, setToken] = useState<string | null>(null);
-  const [purpose, setPurpose] = useState("invite");
+  const [{ token, purpose }] = useState(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    return { token: params.get("token"), purpose: params.get("purpose") ?? "invite" };
+  });
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    setToken(params.get("token"));
-    setPurpose(params.get("purpose") ?? "invite");
     // Remove the token from the address bar and history.
     window.history.replaceState(null, "", window.location.pathname);
   }, []);

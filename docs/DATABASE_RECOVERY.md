@@ -61,7 +61,7 @@ records PASSED or FAILED, and drops the disposable database. Cluster roles are n
 recreates them from `.env`.
 
 **Verified on 2026-12-15:** `aeip-full-20261215-003638.dump`, 58/58 tables identical and net sales
-55,521,648.81 identical. A second manual restore of `aeip-full-20261215-002752.dump` also matched on 54/54
+55,521,648.81 identical including cancelled lines. This historical checksum overstated eligible sales by USD 1,262,530.35. The corrected check returns USD 54,259,118.46. A second manual restore of `aeip-full-20261215-002752.dump` also matched on 54/54
 tables, forecast total, churn scores, anomalies and the monthly KPI mart.
 
 ## Restore

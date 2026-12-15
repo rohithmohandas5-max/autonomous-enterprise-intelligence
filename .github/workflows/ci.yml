@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, hosting/free-tier]
   pull_request:
   workflow_dispatch:
 
@@ -141,6 +141,32 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: Build and exercise the production image without owner credentials
+        run: |
+          docker build -f docker/production.Dockerfile -t aeip-web:ci .
+          docker run -d --name aeip-web --network aeip_default --memory 512m \
+            -p 127.0.0.1:10000:10000 -e POSTGRES_HOST=db -e POSTGRES_DB=aeip \
+            -e APP_DB_USER=aeip_app -e APP_DB_PASSWORD=ci_stack_app_pw \
+            -e READONLY_DB_USER=aeip_readonly -e READONLY_DB_PASSWORD=ci_stack_readonly_pw \
+            -e PUBLIC_BASE_URL=https://aeip.example.org -e PASSWORD_HASH_CONCURRENCY=1 aeip-web:ci
+          trap 'docker rm -f aeip-web' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:10000/api/v1/live
+          curl -fsS http://127.0.0.1:10000/api/v1/health/ready
+          curl -fsS http://127.0.0.1:10000/ | grep -q 'id="root"'
+          docker exec -i -e E2E_EMAIL -e E2E_PASSWORD aeip-web python - <<'PY'
+          import os
+          from fastapi.testclient import TestClient
+          from app.main import app
+          c = TestClient(app, base_url="https://aeip.example.org")
+          login = c.post("/api/v1/auth/login", json={"email": os.environ["E2E_EMAIL"], "password": os.environ["E2E_PASSWORD"]})
+          assert login.status_code == 200
+          c.headers["X-CSRF-Token"] = login.json()["csrf_token"]
+          assert c.get("/api/v1/dataset").status_code == 200
+          report = c.post("/api/v1/reports", json={"report_type": "executive", "file_format": "pdf"})
+          assert report.status_code == 200
+          download = c.get("/api/v1/reports/" + report.json()["report_id"] + "/download")
+          assert download.content.startswith(b"%PDF")
+          PY
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail 200

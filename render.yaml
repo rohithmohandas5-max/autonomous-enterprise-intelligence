@@ -1,0 +1,48 @@
+# Manual deployment only. Publish and verify the isolated database before first startup.
+services:
+  - type: web
+    name: aeip
+    runtime: docker
+    plan: free
+    branch: hosting/free-tier
+    dockerfilePath: ./docker/production.Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/v1/live
+    envVars:
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_DB
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_SSLMODE
+        value: verify-full
+      - key: POSTGRES_SSLROOTCERT
+        value: system
+      - key: REQUIRE_PUBLISHED_WAREHOUSE
+        value: "true"
+      - key: APP_DB_USER
+        value: aeip_app
+      - key: APP_DB_PASSWORD
+        sync: false
+      - key: READONLY_DB_USER
+        value: aeip_readonly
+      - key: READONLY_DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "2"
+      - key: DB_MAX_OVERFLOW
+        value: "0"
+      - key: PASSWORD_HASH_CONCURRENCY
+        value: "1"
+      - key: CORS_ORIGINS
+        value: ""
+      - key: REPORTS_WRITE_FILES
+        value: "false"
+      - key: REPORT_STORAGE_BYTES
+        value: "67108864"
+      - key: AI_DAILY_REQUEST_BUDGET
+        value: "0"

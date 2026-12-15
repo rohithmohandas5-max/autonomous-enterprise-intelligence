@@ -26,6 +26,7 @@ from app.core.logging import configure_logging
 from app.core.security import enforce, security_headers
 
 settings = get_settings()
+settings.validate_web_runtime()
 configure_logging(settings.log_level, settings.log_format or ("json" if settings.is_production else "text"))
 log = logging.getLogger("aeip.api")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -56,7 +57,7 @@ async def request_context(request: Request, call_next):
     request_id = supplied if _REQUEST_ID.match(supplied) else uuid.uuid4().hex[:12]
     started = time.perf_counter()
     path = request.url.path
-    if path.startswith("/api/") and not path.startswith("/api/v1/health"):
+    if path.startswith("/api/") and path not in {"/api/v1/health", "/api/v1/health/ready", "/api/v1/live"}:
         try:
             enforce("api", client_ip(request), settings.rate_limit_per_minute)
         except HTTPException as exc:

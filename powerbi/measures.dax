@@ -38,9 +38,13 @@ CALCULATE (
     DimCustomer[is_legacy] = FALSE (),
     USERELATIONSHIP ( DimCustomer[signup_date], DimDate[full_date] )
 )
-First-time Buyers = CALCULATE ( DISTINCTCOUNT ( FactOrders[customer_id] ), FactOrders[customer_order_number] = 1, FactOrders[is_revenue_order] = TRUE () )
-Returning Customers = [Active Customers] - [First-time Buyers]
-Repeat Purchase Rate % = DIVIDE ( [Returning Customers], [Active Customers] )
+First-time Buyers = CALCULATE ( DISTINCTCOUNT ( FactOrders[customer_id] ), DimCustomer[is_legacy] = FALSE (), FactOrders[customer_order_number] = 1, FactOrders[is_revenue_order] = TRUE () )
+Returning Customers =
+VAR _firstDay = MIN ( DimDate[full_date] )
+RETURN CALCULATE ( [Active Customers], DimCustomer[first_order_date] < _firstDay, NOT ISBLANK ( DimCustomer[first_order_date] ) )
+Repeat Purchase Rate % =
+VAR _repeat = COUNTROWS ( FILTER ( VALUES ( FactSales[customer_id] ), [Orders] >= 2 ) )
+RETURN DIVIDE ( COALESCE ( _repeat, 0 ), [Active Customers] )
 Revenue per Customer = DIVIDE ( [Net Sales], [Active Customers] )
 Customers Churned (Lifecycle) = CALCULATE ( COUNTROWS ( DimCustomer ), DimCustomer[lifecycle_status] = "churned" )
 
@@ -53,7 +57,7 @@ DIVIDE (
 On-time Delivery Rate % = AVERAGEX ( FILTER ( FactOrders, NOT ISBLANK ( FactOrders[is_on_time] ) ), IF ( FactOrders[is_on_time], 1, 0 ) )
 Avg Days to Deliver = AVERAGE ( FactOrders[days_to_deliver] )
 Stock-out Rate % = AVERAGEX ( FactInventory, IF ( FactInventory[is_stockout], 1, 0 ) )
-Avg Inventory Value = AVERAGE ( FactInventory[closing_inventory_value] )
+Avg Inventory Value = AVERAGEX ( VALUES ( FactInventory[snapshot_date] ), CALCULATE ( SUM ( FactInventory[closing_inventory_value] ) ) )
 Inventory Turnover (Annualised) =
 VAR _days = DATEDIFF ( MIN ( DimDate[full_date] ), MAX ( DimDate[full_date] ), DAY ) + 1
 RETURN DIVIDE ( [COGS], [Avg Inventory Value] ) * DIVIDE ( 365, _days )
@@ -65,12 +69,17 @@ CALCULATE (
     [New Customers (Acquired)],
     DimCustomer[acquisition_channel] IN { "Paid Search", "Paid Social", "Email", "Display", "Affiliate" }
 )
-Customer Acquisition Cost = DIVIDE ( [Marketing Spend], [Paid New Customers] )
+Paid Marketing Spend =
+CALCULATE (
+    [Marketing Spend],
+    KEEPFILTERS ( FactMarketingSpend[marketing_channel] IN { "Paid Search", "Paid Social", "Email", "Display", "Affiliate" } )
+)
+Customer Acquisition Cost = DIVIDE ( [Paid Marketing Spend], [Paid New Customers] )
 Marketing Efficiency Ratio = DIVIDE ( [Net Sales], [Marketing Spend] )
 
 // ---------- Predictions (ml.*) — label visuals as model output ----------
-Forecast Net Sales = CALCULATE ( SUM ( Forecast[predicted] ), Forecast[point_type] = "forecast" )
-Forecast Lower 80 = CALCULATE ( SUM ( Forecast[lower_80] ), Forecast[point_type] = "forecast" )
-Forecast Upper 80 = CALCULATE ( SUM ( Forecast[upper_80] ), Forecast[point_type] = "forecast" )
+Forecast Net Sales = CALCULATE ( SUM ( Forecast[predicted] ), Forecast[point_type] = "forecast", Forecast[metric] = "net_sales" )
+Forecast Lower 80 = CALCULATE ( SUM ( Forecast[lower_80] ), Forecast[point_type] = "forecast", Forecast[metric] = "net_sales" )
+Forecast Upper 80 = CALCULATE ( SUM ( Forecast[upper_80] ), Forecast[point_type] = "forecast", Forecast[metric] = "net_sales" )
 High Churn Risk Customers = CALCULATE ( COUNTROWS ( ChurnScores ), ChurnScores[risk_tier] = "high" )
 Revenue at Churn Risk = SUMX ( ChurnScores, ChurnScores[churn_probability] * ChurnScores[revenue_365d] )

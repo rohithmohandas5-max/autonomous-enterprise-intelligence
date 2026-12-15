@@ -34,12 +34,12 @@ def _jsonable(v):
     return v
 
 
-def execute_validated(readonly_engine: Engine, q: ValidatedQuery, timeout_s: int, max_rows: int) -> dict:
+def execute_validated(readonly_engine: Engine, q: ValidatedQuery, timeout_s: float, max_rows: int) -> dict:
     started = time.perf_counter()
     try:
         with readonly_engine.connect() as conn, conn.begin():
             conn.execute(text("SET TRANSACTION READ ONLY"))
-            conn.execute(text(f"SET LOCAL statement_timeout = {int(timeout_s) * 1000}"))
+            conn.execute(text(f"SET LOCAL statement_timeout = {max(1, int(timeout_s * 1000))}"))
             result = conn.execute(text(q.safe_sql.replace(":", r"\:")))
             columns = list(result.keys())
             rows = [[_jsonable(v) for v in r] for r in result.fetchmany(max_rows + 1)]

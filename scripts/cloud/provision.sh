@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# OPTIONAL, PAID, NOT THE CURRENT TARGET (owner budget: Rs 0/month). The current deployment is Render Free +
+# Neon Free (docs/DEPLOYMENT_GUIDE.md). Do not run with --apply; kept only as future infrastructure.
 # Provision AEIP on Google Cloud (asia-south1). DRY RUN by default: prints every command, changes nothing.
 #
 #   PROJECT_ID=my-project PROFILE=lowest  bash scripts/cloud/provision.sh            # review the plan
@@ -14,6 +16,11 @@
 set -euo pipefail
 
 APPLY=0; [ "${1:-}" = "--apply" ] && APPLY=1
+if [ "$APPLY" = 1 ] && [ "${AEIP_ALLOW_PAID_GCP:-}" != "I-ACCEPT-GOOGLE-CLOUD-CHARGES" ]; then
+  echo "Refusing --apply: this creates PAID Google Cloud resources and is not the current deployment target." >&2
+  echo "The current target is Render Free + Neon Free (Rs 0/month). See docs/DEPLOYMENT_GUIDE.md." >&2
+  exit 3
+fi
 : "${PROJECT_ID:?set PROJECT_ID (the Google Cloud project ID, not its display name)}"
 REGION="${REGION:-asia-south1}"
 PROFILE="${PROFILE:-lowest}"
@@ -129,7 +136,7 @@ run gcloud iam service-accounts add-iam-policy-binding "$SA_DEPLOY" --project "$
 
 echo "== 7. First image (built locally with Docker; later images come from the deploy workflow)"
 run gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-run docker build -f docker/cloudrun.Dockerfile -t "$IMAGE" .
+run docker build -f docker/production.Dockerfile --build-arg REQUIREMENTS=requirements.txt -t "$IMAGE" .
 run docker push "$IMAGE"
 
 COMMON_ENV="POSTGRES_HOST=/cloudsql/${CONN},POSTGRES_DB=${DB},POSTGRES_USER=${OWNER},APP_DB_USER=aeip_app,READONLY_DB_USER=aeip_readonly,DB_POOL_SIZE=4,DB_MAX_OVERFLOW=2"

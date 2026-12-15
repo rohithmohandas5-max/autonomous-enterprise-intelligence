@@ -267,10 +267,12 @@ def _context_text(readonly_engine: Engine, context: dict | None) -> str:
 
 
 def ask(engine: Engine, readonly_engine: Engine, settings: Settings, provider: LLMProvider, question: str,
-        context: dict | None = None, use_cache: bool = True) -> dict[str, Any]:
+        context: dict | None = None, use_cache: bool = True, cancelled=None) -> dict[str, Any]:
     """One provider request per question in the normal case (plus at most ``ai_max_repair_attempts``
     when the guard or the database rejects the SQL). The explanation is computed in Python."""
     started = time.perf_counter()
+    budget = usage.RequestBudget(started, started + settings.ai_request_deadline_s, cancelled)
+    budget.remaining()
     question = (question or "").strip()
     if not question:
         return {"status": "rejected", "error": {"code": "empty", "message": "Please enter a question."}}
@@ -280,26 +282,26 @@ def ask(engine: Engine, readonly_engine: Engine, settings: Settings, provider: L
     version = usage.data_version(engine)
     key = usage.cache_key(question, provider.model, version, context)
     caching = use_cache and settings.ai_cache_ttl_hours > 0
-    if caching:
-        hit = usage.cache_get(engine, key)
-        if hit is not None:
-            usage.record_cache_hit(engine, provider.name, provider.model)
-            return {**hit, "cached": True, "provider_requests": 0}
-    # Identical concurrent questions: only the first calls the provider; the others reuse its answer.
-    with usage.single_flight(key, settings.ai_request_deadline_s) as waited:
-        if waited and caching:
+    def compute():
+        if caching:
             hit = usage.cache_get(engine, key)
             if hit is not None:
                 usage.record_cache_hit(engine, provider.name, provider.model)
-                return {**hit, "cached": True, "provider_requests": 0, "deduplicated": True}
-        return _ask_uncached(engine, readonly_engine, settings, provider, question, context, version, key, started)
+                return {**hit, "cached": True, "provider_requests": 0}
+        return _ask_uncached(engine, readonly_engine, settings, provider, question, context, version, key, budget)
+
+    response = usage.single_flight(key, budget, compute)
+    if response.get("deduplicated"):
+        usage.record_cache_hit(engine, provider.name, provider.model)
+    return response
 
 
 def _ask_uncached(engine: Engine, readonly_engine: Engine, settings: Settings, provider: LLMProvider, question: str,
-                  context: dict | None, version: str, key: str, started: float) -> dict[str, Any]:
+                  context: dict | None, version: str, key: str, budget: usage.RequestBudget) -> dict[str, Any]:
+    started = budget.started
 
     def call(purpose: str, system: str, prompt: str, schema: dict | None) -> dict:
-        return usage.call_provider(engine, settings, provider, purpose, system, prompt, schema)
+        return usage.call_provider(engine, settings, provider, purpose, system, prompt, schema, budget)
 
     catalog = load_catalog(readonly_engine)
     context_text = _context_text(readonly_engine, context)
@@ -312,7 +314,7 @@ def _ask_uncached(engine: Engine, readonly_engine: Engine, settings: Settings, p
     requests = 0
     for _ in range(1 + settings.ai_max_repair_attempts):
         plan = _plan(call, question, catalog.prompt_text(), context_text, error, plan.sql if plan else None)
-        requests += 1
+        requests = budget.calls
         if not plan.answerable:
             _log(engine, "nl", question, None, None, "unanswerable", plan.reason, None,
                  (time.perf_counter() - started) * 1000, provider.model)
@@ -323,7 +325,7 @@ def _ask_uncached(engine: Engine, readonly_engine: Engine, settings: Settings, p
             return out
         try:
             validated = validate_sql(plan.sql, catalog.known_tables, limit)
-            result = execute_validated(readonly_engine, validated, settings.ai_query_timeout_seconds, limit)
+            result = execute_validated(readonly_engine, validated, min(settings.ai_query_timeout_seconds, budget.remaining()), limit)
             break
         except (SqlValidationError, QueryExecutionError) as exc:
             error = f"{exc.code}: {exc.reason}"
@@ -360,6 +362,13 @@ def _ask_uncached(engine: Engine, readonly_engine: Engine, settings: Settings, p
 def explain(engine: Engine, settings: Settings, provider: LLMProvider, response_id: str) -> dict[str, Any]:
     """Optional, user-triggered second request: an AI-written interpretation of a result already shown.
     The model sees only the stored question, SQL and result; its numbers are checked for grounding."""
+    started = time.perf_counter()
+    budget = usage.RequestBudget(started, started + settings.ai_request_deadline_s)
+    return usage.single_flight("explain:" + response_id, budget,
+                               lambda: _explain(engine, settings, provider, response_id, budget))
+
+
+def _explain(engine, settings, provider, response_id, budget):
     stored = usage.cache_load_any(engine, response_id)
     if not stored or stored.get("status") != "success":
         raise LookupError("This answer is no longer available. Ask the question again.")
@@ -372,7 +381,7 @@ def explain(engine: Engine, settings: Settings, provider: LLMProvider, response_
     raw = usage.call_provider(
         engine, settings, provider, "explain", ANSWER_SYSTEM,
         f"Question: {stored['question']}\nSQL used: {stored['evidence']['sql']}\nApproach: {stored['evidence']['approach']}\n"
-        f"Result (JSON): {json.dumps(preview, default=str)}", ANSWER_SCHEMA)
+        f"Result (JSON): {json.dumps(preview, default=str)}", ANSWER_SCHEMA, budget)
     try:
         interp = Interpretation.model_validate(raw)
     except ValidationError as exc:
@@ -384,7 +393,7 @@ def explain(engine: Engine, settings: Settings, provider: LLMProvider, response_
                    "suggested_followups": interp.suggested_followups, "grounding": grounding, "model": provider.model}
     usage.cache_put(engine, settings, response_id, stored["question"], "explained", provider.model,
                     {**stored, "explanation": explanation})
-    return {**explanation, "cached": False, "provider_requests": 1}
+    return {**explanation, "cached": False, "provider_requests": budget.calls}
 
 
 # ------------------------------------------------------------------------------ local fallback

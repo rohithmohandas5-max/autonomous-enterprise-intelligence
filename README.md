@@ -1,5 +1,7 @@
 # Autonomous Enterprise Intelligence Platform
 
+> **2026-12-15 update** ? The hosting/free-tier branch is under validation. See [current verification](docs/V1_1_VERIFICATION.md) and [the free hosting procedure](docs/FREE_HOSTING.md). Earlier cloud plans and test counts below are historical. No paid provisioning or release is approved.
+
 An end-to-end analytics and decision-intelligence platform for a multinational omnichannel
 retailer. It answers **what happened, why it happened, what will happen and what if**, and
 every number traces back to a governed warehouse.

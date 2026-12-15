@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, downloadUrl } from "../api/client";
 import { useApi } from "../api/hooks";
 import { Card, LinkButton, PageHeader, Segmented } from "../components/Card";
@@ -108,7 +108,7 @@ export function AiError({ error }: { error: unknown }) {
   const detail = error instanceof ApiError && error.detail && typeof error.detail === "object" ? (error.detail as AiErrorDetail) : null;
   const run = useMutation({ mutationFn: (id: string) => api.post<QueryResult>(`/sql/queries/${id}/run`, {}) });
   if (detail?.code === "cancelled")
-    return <p role="status" className="rounded-lg border border-line bg-white p-3 text-sm text-ink-2">Request cancelled. If the model had already answered, asking again is served from the cache without a new AI request.</p>;
+    return <p role="status" className="rounded-lg border border-line bg-white p-3 text-sm text-ink-2">Request cancelled. A provider request already sent may still count against the quota.</p>;
   if (!detail?.code) return <ErrorState error={error} />;
   return (
     <div role="alert" className="space-y-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
@@ -165,6 +165,7 @@ function Ask({ status }: { status?: AiStatus }) {
   const qc = useQueryClient();
   const refreshUsage = () => qc.invalidateQueries({ queryKey: ["/ai/usage"] });
   const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
   const m = useMutation({
     mutationFn: (question: string) => {
       abort.current = new AbortController();

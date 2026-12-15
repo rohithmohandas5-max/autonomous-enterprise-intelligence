@@ -1,0 +1,19 @@
+# Runtime of the web service only (API + built web app), for small hosts (Render Free: 512 MB).
+# The pipeline, dbt, Prefect and model training need requirements.txt and run locally.
+# Versions are the same pins as requirements.txt.
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+alembic==1.20.1
+numpy==2.5.5
+# pandas: the dataset overview lists the injected scenario events from the generator (lazy import).
+pandas==3.1.2
+sqlglot==30.40.0
+httpx==0.29.0
+argon2-cffi==25.1.0
+fpdf2==2.9.0
+matplotlib==3.11.2
+python-dotenv==1.2.4

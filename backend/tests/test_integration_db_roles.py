@@ -82,3 +82,19 @@ def test_password_authentication_is_enforced(settings):
         psycopg.connect(host=settings.postgres_host, port=settings.postgres_port, dbname=settings.postgres_db,
                         user=settings.readonly_db_user, password="definitely-wrong-password", passfile="",
                         connect_timeout=5).close()
+
+
+def test_bootstrap_detects_unexpected_grant(settings):
+    from app.database.session import get_engine
+    from data_pipeline.bootstrap import verify_permissions
+
+    if not settings.uses_runtime_role:
+        pytest.skip("No distinct application role")
+    with get_engine().connect() as conn:
+        # Never commit this test transaction.
+        role = settings.app_db_user
+        identifier = conn.dialect.identifier_preparer.quote(role)
+        conn.execute(text(f"GRANT DELETE ON analytics.fact_sales TO {identifier}"))
+        with pytest.raises(RuntimeError, match="Unexpected effective privileges"):
+            verify_permissions(conn, role, True)
+        conn.rollback()

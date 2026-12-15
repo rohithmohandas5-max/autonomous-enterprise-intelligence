@@ -57,7 +57,7 @@ docker run --rm hello-world
 cp .env.example .env                      # set the passwords (never commit .env)
 docker compose up -d --build --wait       # PostgreSQL 5433, API 8000, web app 8080
 docker compose exec backend python scripts/manage_users.py create --email you@example.com --role admin
-docker build -f docker/cloudrun.Dockerfile -t aeip:cloudrun .   # the Cloud Run image
+docker build -f docker/production.Dockerfile -t aeip:cloudrun .   # the Cloud Run image
 ```
 
 The Compose stack uses its **own** PostgreSQL volume, on port 5433. It never touches the local

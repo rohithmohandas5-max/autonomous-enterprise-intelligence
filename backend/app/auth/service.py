@@ -132,6 +132,7 @@ def issue_account_token(engine: Engine, settings: Settings, user_id: int, purpos
     """Create a one-time invitation / reset token. Earlier unused tokens of the user are invalidated."""
     token = secrets.token_urlsafe(32)
     with engine.begin() as conn:
+        conn.execute(text("SELECT id FROM ops.app_users WHERE id=:u FOR UPDATE"), {"u": user_id})
         conn.execute(text("UPDATE ops.account_tokens SET used_at = now() WHERE user_id = :u AND used_at IS NULL"),
                      {"u": user_id})
         conn.execute(text("""INSERT INTO ops.account_tokens (token_hash, user_id, purpose, expires_at, created_by)
@@ -144,6 +145,10 @@ def issue_account_token(engine: Engine, settings: Settings, user_id: int, purpos
 def consume_account_token(engine: Engine, settings: Settings, token: str, new_password: str) -> dict:
     """Set a password from a one-time token. Unlocks the account and ends all its sessions."""
     with engine.begin() as conn:
+        # Lock the account first, consistently with issuance and password changes.
+        conn.execute(text("""SELECT id FROM ops.app_users WHERE id =
+            (SELECT user_id FROM ops.account_tokens WHERE token_hash=:h) FOR UPDATE"""),
+            {"h": token_hash(token or "")})
         row = conn.execute(text("""
             SELECT t.user_id, t.purpose, u.email, u.is_active FROM ops.account_tokens t
             JOIN ops.app_users u ON u.id = t.user_id
@@ -167,6 +172,7 @@ def update_user(engine: Engine, user_id: int, role: str | None = None, is_active
     if role is not None and role not in ROLES:
         raise AccountError(f"Role must be one of {', '.join(ROLES)}.")
     with engine.begin() as conn:
+        conn.execute(text("SELECT pg_advisory_xact_lock(734201)"))
         cur = conn.execute(text("SELECT id, email, role, is_active FROM ops.app_users WHERE id = :u FOR UPDATE"),
                            {"u": user_id}).mappings().first()
         if not cur:
@@ -181,6 +187,8 @@ def update_user(engine: Engine, user_id: int, role: str | None = None, is_active
                                  display_name = coalesce(:n, display_name) WHERE id = :u"""),
                      {"r": role, "a": is_active, "n": display_name, "u": user_id})
         if (role and role != cur["role"]) or is_active is False:
+            conn.execute(text("UPDATE ops.account_tokens SET used_at=now() WHERE user_id=:u AND used_at IS NULL"),
+                         {"u": user_id})
             conn.execute(text("UPDATE ops.auth_sessions SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL"),
                          {"u": user_id})
     return {"id": user_id, "email": cur["email"], "previous_role": cur["role"], "previous_active": cur["is_active"]}
@@ -230,21 +238,21 @@ def authenticate(engine: Engine, settings: Settings, email: str, password: str, 
                          {"f": 0 if lock else failures, "lock": lock, "m": settings.login_lockout_minutes, "u": u["id"]})
             # Raised after the commit below, so the failure counter is persisted.
             failure = AuthError(code="account_locked_now" if lock else "invalid_credentials")
+        else:
+            new_hash = hash_password(password) if needs_rehash(u["password_hash"]) else None
+            conn.execute(text("""UPDATE ops.app_users SET failed_attempts = 0, locked_until = NULL, last_login_at = now(),
+                                     password_hash = coalesce(:h, password_hash) WHERE id = :u"""),
+                         {"h": new_hash, "u": u["id"]})
+            session, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+            conn.execute(text("""INSERT INTO ops.auth_sessions (token_hash, user_id, csrf_hash, expires_at, ip, user_agent)
+                                 VALUES (:t, :u, :c, now() + make_interval(hours => :h), :ip, :ua)"""),
+                         {"t": token_hash(session), "u": u["id"], "c": token_hash(csrf),
+                          "h": settings.session_absolute_hours, "ip": ip, "ua": (user_agent or "")[:300] or None})
+            # Housekeeping: forget sessions that ended more than a day ago.
+            conn.execute(text("""DELETE FROM ops.auth_sessions
+                                 WHERE coalesce(revoked_at, expires_at) < now() - interval '1 day'"""))
     if failure:
         raise failure
-    with engine.begin() as conn:
-        new_hash = hash_password(password) if needs_rehash(u["password_hash"]) else None
-        conn.execute(text("""UPDATE ops.app_users SET failed_attempts = 0, locked_until = NULL, last_login_at = now(),
-                                 password_hash = coalesce(:h, password_hash) WHERE id = :u"""),
-                     {"h": new_hash, "u": u["id"]})
-        session, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-        conn.execute(text("""INSERT INTO ops.auth_sessions (token_hash, user_id, csrf_hash, expires_at, ip, user_agent)
-                             VALUES (:t, :u, :c, now() + make_interval(hours => :h), :ip, :ua)"""),
-                     {"t": token_hash(session), "u": u["id"], "c": token_hash(csrf),
-                      "h": settings.session_absolute_hours, "ip": ip, "ua": (user_agent or "")[:300] or None})
-        # Housekeeping: forget sessions that ended more than a day ago.
-        conn.execute(text("""DELETE FROM ops.auth_sessions
-                             WHERE coalesce(revoked_at, expires_at) < now() - interval '1 day'"""))
     user = CurrentUser(u["id"], u["email"], u["display_name"], u["role"],
                        _expired_password(settings, u["password_changed_at"]), token_hash(session), token_hash(csrf))
     return session, csrf, user
@@ -286,6 +294,8 @@ def change_password(engine: Engine, settings: Settings, user: CurrentUser, curre
         if verify_password(stored, new or ""):
             raise AccountError("The new password must be different from the current one.")
         check_policy(new, settings.password_min_length, user.email)
+        conn.execute(text("UPDATE ops.account_tokens SET used_at=now() WHERE user_id=:u AND used_at IS NULL"),
+                     {"u": user.id})
         conn.execute(text("UPDATE ops.app_users SET password_hash = :p, password_changed_at = now() WHERE id = :u"),
                      {"p": hash_password(new), "u": user.id})
         conn.execute(text("""UPDATE ops.auth_sessions SET revoked_at = now()

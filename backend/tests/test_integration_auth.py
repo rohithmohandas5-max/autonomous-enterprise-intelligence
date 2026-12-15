@@ -290,3 +290,76 @@ def test_security_headers_on_api_responses(client):
 def test_untrusted_request_id_is_replaced(client):
     r = client.get("/api/v1/kpis/definitions", headers={"X-Request-ID": "bad id <script>"})
     assert r.headers["x-request-id"] != "bad id <script>" and "\n" not in r.headers["x-request-id"]
+
+
+def test_token_issuance_and_consumption_are_serialized(engine, settings, temp_user):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from app.auth import service
+
+    uid = temp_user[2]
+    barrier = Barrier(2)
+
+    def issue(_):
+        barrier.wait(timeout=5)
+        return service.issue_account_token(engine, settings, uid, "reset")
+
+    with ThreadPoolExecutor(2) as pool:
+        tokens = list(pool.map(issue, range(2)))
+    with engine.connect() as conn:
+        live = conn.execute(text("SELECT token_hash FROM ops.account_tokens WHERE user_id=:u AND used_at IS NULL"),
+                            {"u": uid}).scalar_one()
+    token = next(t for t in tokens if service.token_hash(t) == live)
+
+    def consume(_):
+        barrier.wait(timeout=5)
+        try:
+            service.consume_account_token(engine, settings, token, secrets.token_urlsafe(20))
+            return True
+        except service.AccountError:
+            return False
+
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(consume, range(2))) == [False, True]
+
+
+def test_quarantine_and_service_scope(anon, settings, role_client, monkeypatch):
+    from pydantic import SecretStr
+    key = secrets.token_urlsafe(24)
+    monkeypatch.setattr(settings, "admin_api_key", SecretStr(key))
+    for path in ("admin/users", "kpis", "data-quality/quarantine/orders"):
+        assert anon.get("/api/v1/" + path, headers={"X-API-Key": key}).status_code == 403
+    assert anon.post("/api/v1/pipeline/runs", json={}, headers={"X-API-Key": key}).status_code == 403
+    for role in ("viewer", "analyst", "admin"):
+        response = role_client(role).get("/api/v1/data-quality/quarantine/orders")
+        assert response.status_code == (200 if role == "admin" else 403)
+
+
+def test_password_change_retires_pending_reset(engine, settings, temp_user):
+    from app.auth import service
+    email, password, uid = temp_user
+    token = service.issue_account_token(engine, settings, uid, "reset")
+    _, _, user = service.authenticate(engine, settings, email, password, None, None)
+    service.change_password(engine, settings, user, password, secrets.token_urlsafe(24))
+    with pytest.raises(service.AccountError):
+        service.consume_account_token(engine, settings, token, secrets.token_urlsafe(24))
+
+
+def test_failed_session_insert_rolls_back_login(engine, settings, temp_user):
+    from sqlalchemy import event
+
+    from app.auth import service
+    email, password, uid = temp_user
+
+    def interrupt(conn, cursor, statement, parameters, context, executemany):
+        if "INSERT INTO ops.auth_sessions" in statement:
+            raise RuntimeError("simulated write failure")
+    event.listen(engine, "before_cursor_execute", interrupt)
+    try:
+        with pytest.raises(RuntimeError, match="simulated"):
+            service.authenticate(engine, settings, email, password, None, None)
+    finally:
+        event.remove(engine, "before_cursor_execute", interrupt)
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT last_login_at FROM ops.app_users WHERE id=:u"), {"u": uid}) is None

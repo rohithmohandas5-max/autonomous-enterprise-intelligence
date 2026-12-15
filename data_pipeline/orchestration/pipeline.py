@@ -10,7 +10,6 @@ import json
 import logging
 import os
 import time
-import traceback
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -212,10 +211,10 @@ def run_pipeline(engine: Engine, settings: Settings, steps: list[str] | None = N
             summary[name] = func(settings=settings, engine=engine, run_id=run_id, source_dir=source_dir)
             entry["status"] = "success"
         except Exception as exc:  # noqa: BLE001 - recorded and re-raised as run failure
-            log.exception("Pipeline step %s failed", name)
+            log.error("Pipeline step %s failed (%s)", name, type(exc).__name__)
             entry["status"] = "failed"
-            entry["error"] = f"{type(exc).__name__}: {exc}"[:2000]
-            status, error = "failed", f"step {name}: {type(exc).__name__}: {exc}\n{traceback.format_exc(limit=3)}"[:4000]
+            entry["error"] = type(exc).__name__
+            status, error = "failed", f"step {name}: {type(exc).__name__}"
         entry["duration_s"] = round(time.perf_counter() - started, 2)
         _update_run(engine, run_id, steps=step_log)
         if status == "failed":

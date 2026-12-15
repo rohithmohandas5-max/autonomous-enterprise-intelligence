@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import logging
@@ -11,7 +12,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
@@ -144,15 +145,31 @@ def _run_ai(fn, question: str | None):
 
 
 @router.post("/ai/ask", tags=["ai analyst"], dependencies=[Depends(require_analyst)])
-def ai_ask(req: AskRequest, engine: Engine = Depends(engine_dep), ro: Engine = Depends(readonly_engine_dep),
+async def ai_ask(request: Request, req: AskRequest, engine: Engine = Depends(engine_dep), ro: Engine = Depends(readonly_engine_dep),
            settings: Settings = Depends(settings_dep)) -> dict:
     try:
         provider = get_provider(settings)
     except ProviderNotConfiguredError as exc:
         raise _ai_error(503, "ai_not_configured", str(exc), req.question) from exc
     context = req.context.model_dump(mode="json") if req.context else None
-    return _run_ai(lambda: analyst.ask(engine, ro, settings, provider, req.question, context, req.use_cache),
-                   req.question)
+    cancelled = threading.Event()
+    task = asyncio.create_task(asyncio.to_thread(
+        _run_ai, lambda: analyst.ask(engine, ro, settings, provider, req.question, context, req.use_cache, cancelled),
+        req.question))
+    deadline = asyncio.get_running_loop().time() + settings.ai_request_deadline_s
+    try:
+        while not task.done():
+            left = deadline - asyncio.get_running_loop().time()
+            if left <= 0:
+                raise _ai_error(504, "ai_deadline", "AI request timed out.")
+            await asyncio.wait({task}, timeout=min(left, 0.1))
+            if not task.done() and await request.is_disconnected():
+                raise _ai_error(499, "cancelled", "Request cancelled.")
+        return task.result()
+    finally:
+        cancelled.set()
+        if not task.done():
+            task.cancel()
 
 
 @router.post("/ai/explain", tags=["ai analyst"], dependencies=[Depends(require_analyst)])
@@ -280,18 +297,21 @@ def create_report(req: ReportRequest, engine: Engine = Depends(engine_dep),
         f = AnalyticsFilters(start_date=req.start_date, end_date=req.end_date, regions=req.regions,
                              categories=req.categories)
         return reports.generate_report(engine, settings, req.report_type, req.file_format, f)
+    except reports.ReportCapacityError as exc:
+        raise HTTPException(429, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc)) from exc
 
 
 @router.get("/reports/{report_id}/download", tags=["reports"])
 def download_report(report_id: UUID, engine: Engine = Depends(engine_dep),
-                    settings: Settings = Depends(settings_dep)) -> FileResponse:
+                    settings: Settings = Depends(settings_dep)) -> Response:
     found = reports.report_file(settings, engine, report_id)
     if not found:
         raise HTTPException(404, detail="Report not found")
-    path, fmt = found
-    return FileResponse(path, media_type="application/pdf" if fmt == "pdf" else "text/csv", filename=path.name)
+    name, fmt, data = found
+    return Response(data, media_type="application/pdf" if fmt == "pdf" else "text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 # ------------------------------------------------------------------ CSV exports
@@ -365,9 +385,8 @@ class PipelineRequest(BaseModel):
 
 
 def _run_pipeline_bg(run_id: UUID, steps: list[str] | None, settings: Settings, engine: Engine) -> None:
-    from data_pipeline.orchestration.pipeline import run_pipeline
-
     try:
+        from data_pipeline.orchestration.pipeline import run_pipeline
         run_pipeline(engine, settings, steps, trigger="api", run_id=run_id)
     except Exception:  # noqa: BLE001 - status is recorded in ops.pipeline_runs
         log.exception("Pipeline run %s failed", run_id)

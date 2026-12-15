@@ -375,3 +375,47 @@ def test_each_provider_call_logs_one_structured_outcome(engines, no_sleep, caplo
     outcomes = [r.ai for r in caplog.records if hasattr(r, "ai")]
     assert outcomes == [{**outcomes[0], "status": "unavailable", "attempts": 2, "http_status": 503}]
     assert "q structured log" not in caplog.text  # the question is never logged
+
+
+def test_rejected_request_persists_without_provider_call(engines):
+    eng, ro, settings = engines
+    provider = CountingProvider()
+    before = _max_id(eng)
+    with pytest.raises(usage.BudgetExceededError):
+        analyst.ask(eng, ro, _settings(settings, ai_daily_request_budget=0), provider, "blocked")
+    with eng.connect() as conn:
+        assert conn.execute(text("SELECT status,provider_call FROM ops.ai_usage WHERE id>:i"),
+                            {"i": before}).one() == ("blocked", False)
+    assert provider.calls == 0
+
+
+def test_cancelled_question_never_reserves(engines):
+    import threading
+    eng, ro, settings = engines
+    event = threading.Event()
+    event.set()
+    before = _max_id(eng)
+    with pytest.raises(ProviderUnavailableError, match="cancelled"):
+        analyst.ask(eng, ro, settings, CountingProvider(), "cancel", cancelled=event)
+    assert _max_id(eng) == before
+
+
+def test_actual_attempt_count(engines, no_sleep):
+    eng, ro, settings = engines
+    provider = ScriptedProvider(ProviderUnavailableError("busy", 503), PLAN)
+    answer = analyst.ask(eng, ro, _settings(settings, ai_breaker_failure_threshold=50), provider, "count retries")
+    assert answer["provider_requests"] == 2
+
+
+def test_retry_cannot_restart_deadline(engines, monkeypatch):
+    eng, _, settings = engines
+    now = [100.0]
+    fake_time = type("Clock", (), {"perf_counter": staticmethod(lambda: now[0])})
+    monkeypatch.setattr(usage, "time", fake_time)
+    monkeypatch.setattr(usage, "_sleep", lambda _: now.__setitem__(0, 201.0))
+    provider = ScriptedProvider(ProviderUnavailableError("busy", 503), PLAN)
+    budget = usage.RequestBudget(100.0, 190.0)
+    with pytest.raises(ProviderUnavailableError, match="deadline"):
+        usage.call_provider(eng, _settings(settings, gemini_timeout_seconds=10), provider,
+                            "plan", "system", "prompt", None, budget)
+    assert provider.calls == budget.calls == 1

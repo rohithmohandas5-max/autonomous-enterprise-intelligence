@@ -16,7 +16,7 @@ exploit details.
 | Cookies | `aeip_session`: HttpOnly, SameSite=Strict, Secure in production. `aeip_csrf`: readable by the app, SameSite=Strict |
 | CSRF | Synchroniser token: unsafe methods need `X-CSRF-Token` equal to the session's token (stored hashed) |
 | Brute force | 5 failures lock the account for 15 min (in the database, so across instances). Sign-in limited to 10/min per address |
-| Service access | `X-API-Key` (`ADMIN_API_KEY`), compared in constant time. Acts as an admin for automation. Leave unset unless needed |
+| Service access | `X-API-Key` (`ADMIN_API_KEY`), compared in constant time. Only permits GET /api/v1/pipeline/runs. Leave unset unless needed |
 
 ## Authorisation
 

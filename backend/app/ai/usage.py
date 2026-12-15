@@ -36,8 +36,7 @@ import logging
 import random
 import threading
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
+from concurrent.futures import Future
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -126,10 +125,12 @@ def _reserve(engine: Engine, settings: Settings, provider: LLMProvider, purpose:
             conn.execute(text("""INSERT INTO ops.ai_usage (provider, model, purpose, provider_call, status, error)
                                  VALUES (:p, :m, :purpose, false, 'blocked', :e)"""),
                          {"p": provider.name, "m": provider.model, "purpose": purpose, "e": code})
-            raise BudgetExceededError(code, message, retry_at)
-        rid = conn.execute(text("""INSERT INTO ops.ai_usage (provider, model, purpose, provider_call, status)
-                                   VALUES (:p, :m, :purpose, true, 'in_flight') RETURNING id"""),
-                           {"p": provider.name, "m": provider.model, "purpose": purpose}).scalar_one()
+        else:
+            rid = conn.execute(text("""INSERT INTO ops.ai_usage (provider, model, purpose, provider_call, status)
+                                       VALUES (:p, :m, :purpose, true, 'in_flight') RETURNING id"""),
+                               {"p": provider.name, "m": provider.model, "purpose": purpose}).scalar_one()
+    if blocked:
+        raise BudgetExceededError(*blocked)
     return Reservation(rid, time.perf_counter())
 
 
@@ -204,19 +205,32 @@ def _log_outcome(status: str, purpose: str, attempts: int, started: float, http_
 
 
 def call_provider(engine: Engine, settings: Settings, provider: LLMProvider, purpose: str,
-                  system: str, prompt: str, schema: dict | None) -> dict:
+                  system: str, prompt: str, schema: dict | None, budget: RequestBudget | None = None) -> dict:
     """One budgeted provider request, with bounded retries of transient failures.
 
     Raised errors carry ``retry_at`` (when AEIP will call the provider again) and ``attempts``.
     """
     if len(system) + len(prompt) > settings.ai_max_prompt_chars:
         raise ProviderError("The request is too large for the configured prompt limit (AI_MAX_PROMPT_CHARS).")
-    started = time.perf_counter()
+    started = budget.started if budget else time.perf_counter()
+    budget = budget or RequestBudget(started, started + settings.ai_request_deadline_s)
     attempt = 0
     while True:
+        budget.remaining()
         res = _reserve(engine, settings, provider, purpose)
         try:
-            out = provider.generate_json(system, prompt, schema)
+            remaining = budget.remaining()
+        except ProviderUnavailableError:
+            with engine.begin() as conn:
+                conn.execute(text("UPDATE ops.ai_usage SET provider_call=false,status='error' WHERE id=:id"), {"id": res.id})
+            raise
+        budget.calls += 1
+        try:
+            from app.ai.provider import GeminiProvider
+            if isinstance(provider, GeminiProvider):
+                out = provider.generate_json(system, prompt, schema, timeout=min(remaining, settings.gemini_timeout_seconds))
+            else:
+                out = provider.generate_json(system, prompt, schema)
         except (ProviderRateLimitedError, ProviderUnavailableError) as exc:
             limited = isinstance(exc, ProviderRateLimitedError)
             status = "rate_limited" if limited else "unavailable"
@@ -225,7 +239,10 @@ def call_provider(engine: Engine, settings: Settings, provider: LLMProvider, pur
                 # Intermediate failure: recorded, but no global cooldown; this request waits and retries.
                 _finish(engine, res, status, http_status=exc.http_status, error=f"{exc} (retrying)")
                 log.warning("AI provider %s (attempt %d); retrying in %.1fs", status, attempt + 1, delay)
-                _sleep(delay)
+                if budget.cancelled is None:
+                    _sleep(delay)
+                else:
+                    budget.cancelled.wait(min(delay, budget.remaining()))
                 attempt += 1
                 continue
             if limited:
@@ -254,32 +271,58 @@ def call_provider(engine: Engine, settings: Settings, provider: LLMProvider, pur
             usage.total_tokens = (usage.prompt_tokens or 0) + (usage.output_tokens or 0)
         _finish(engine, res, "success", usage=usage, http_status=200)
         _log_outcome("success", purpose, attempt + 1, started, 200)
+        budget.remaining()
         return out
 
 
 # ------------------------------------------------------------------------------ single flight
 _flight_guard = threading.Lock()
-_flights: dict[str, list] = {}  # key -> [lock, waiters]
+_flights: dict[str, Future] = {}
 
 
-@contextmanager
-def single_flight(key: str, timeout_s: float) -> Iterator[bool]:
-    """Serialise identical requests in this process. Yields True if this caller waited for another."""
+@dataclass
+class RequestBudget:
+    started: float
+    deadline: float
+    cancelled: threading.Event | None = None
+    calls: int = 0
+
+    def remaining(self) -> float:
+        if self.cancelled and self.cancelled.is_set():
+            raise ProviderUnavailableError("Request cancelled", None)
+        left = self.deadline - time.perf_counter()
+        if left <= 0:
+            raise ProviderUnavailableError("AI deadline exceeded", None)
+        return left
+
+
+def single_flight(key: str, budget: RequestBudget, compute) -> dict:
+    """Share the outcome, including failures, even when persistent caching is disabled."""
     with _flight_guard:
-        entry = _flights.setdefault(key, [threading.Lock(), 0])
-        entry[1] += 1
-    lock: threading.Lock = entry[0]
-    waited = lock.locked()
-    acquired = lock.acquire(timeout=timeout_s)
+        future = _flights.get(key)
+        leader = future is None
+        if leader:
+            future = _flights[key] = Future()
+    if not leader:
+        while not future.done():
+            try:
+                future.result(timeout=min(0.1, budget.remaining()))
+            except TimeoutError:
+                continue
+        budget.remaining()
+        return {**future.result(), "provider_requests": 0, "deduplicated": True, "cached": True}
     try:
-        yield waited
+        budget.remaining()
+        value = compute()
+        budget.remaining()
+        future.set_result(value)
+        return value
+    except BaseException as exc:
+        future.set_exception(exc)
+        raise
     finally:
-        if acquired:
-            lock.release()
         with _flight_guard:
-            entry[1] -= 1
-            if entry[1] == 0:
-                _flights.pop(key, None)
+            del _flights[key]
 
 
 def record_cache_hit(engine: Engine, provider_name: str, model: str | None) -> None:
@@ -325,6 +368,7 @@ def cache_put(engine: Engine, settings: Settings, key: str, question: str, versi
     ttl = settings.ai_cache_ttl_hours if ttl_hours is None else ttl_hours
     try:
         with engine.begin() as conn:
+            conn.execute(text("DELETE FROM ops.ai_response_cache WHERE expires_at <= now()"))
             conn.execute(text("""
                 INSERT INTO ops.ai_response_cache (cache_key, question, data_version, model, response, expires_at)
                 VALUES (:k, :q, :v, :m, CAST(:r AS jsonb), now() + make_interval(secs => :ttl))

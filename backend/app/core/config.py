@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     db_pool_recycle_s: int = Field(default=1800, ge=60, le=86400)
     # libpq sslmode for every engine (disable | prefer | require | verify-full). Empty = libpq default.
     postgres_sslmode: str = ""
+    # With sslmode=verify-full: CA bundle path, or "system" for the OS trust store (libpq >= 16). Neon: system.
+    postgres_sslrootcert: str = ""
 
     readonly_db_user: str = "aeip_readonly"
     readonly_db_password: SecretStr  # required: from environment / .env
@@ -97,6 +99,32 @@ class Settings(BaseSettings):
     ai_breaker_failure_threshold: int = Field(default=5, ge=2, le=50)
     ai_breaker_window_s: int = Field(default=300, ge=30, le=3600)
     ai_breaker_open_s: int = Field(default=60, ge=10, le=3600)
+
+    # Also write generated reports to REPORTS_DIR (the database copy is always kept). Off on hosts with an
+    # ephemeral filesystem.
+    reports_write_files: bool = True
+    report_storage_bytes: int = Field(default=64 * 1024**2, ge=1)
+    report_max_count: int = Field(default=500, ge=1)
+    require_published_warehouse: bool = False
+    reuse_database_roles: bool = False
+
+    def validate_web_runtime(self) -> None:
+        from urllib.parse import urlsplit
+        if not self.is_production:
+            return
+        names = {s.strip().lower() for s in (self.postgres_user, self.app_db_user, self.readonly_db_user)}
+        if len(names) != 3 or "" in names or not self.app_db_password or not self.app_db_password.get_secret_value():
+            raise ValueError("Production requires distinct database roles and runtime credentials")
+        if self.require_published_warehouse and (self.postgres_sslmode != "verify-full" or not self.postgres_sslrootcert
+                                                  or "-pooler." not in self.postgres_host):
+            raise ValueError("Hosted runtime requires a verified TLS pooler")
+        if self.owner_credentials_available:
+            raise ValueError("Do not supply owner credentials to the production web server")
+        url = urlsplit(self.public_base_url)
+        if (url.scheme != "https" or not url.hostname or url.hostname in {"localhost", "127.0.0.1", "::1"}
+                or url.username or url.password or url.query or url.fragment or url.path not in {"", "/"}):
+            raise ValueError("Set PUBLIC_BASE_URL to the public HTTPS origin")
+
 
     # In-process cache of KPI and root-cause results, keyed by warehouse build; 0 disables.
     analytics_cache_ttl_s: int = Field(default=900, ge=0, le=86400)
@@ -148,6 +176,8 @@ class Settings(BaseSettings):
 
     def _url(self, user: str, password: SecretStr | None, database: str | None = None) -> URL:
         query = {"sslmode": self.postgres_sslmode} if self.postgres_sslmode else {}
+        if self.postgres_sslrootcert:
+            query["sslrootcert"] = self.postgres_sslrootcert
         socket_dir = self.postgres_host.startswith("/")  # e.g. Cloud Run's /cloudsql/PROJECT:REGION:INSTANCE
         if socket_dir:
             query["host"] = self.postgres_host

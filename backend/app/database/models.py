@@ -23,6 +23,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     Numeric,
     String,
@@ -452,6 +453,9 @@ class ReportRun(Base):
     file_path: Mapped[str] = mapped_column(Text)
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     summary: Mapped[dict | None] = mapped_column(JSONB)
+    # Report bytes (hosted instances have an ephemeral filesystem); NULL for reports made before 0005.
+    content: Mapped[bytes | None] = mapped_column(LargeBinary)
+    size_bytes: Mapped[int | None] = mapped_column(Integer)
 
 
 # ----------------------------------------------------------------------------- ml

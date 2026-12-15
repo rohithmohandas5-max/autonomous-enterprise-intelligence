@@ -77,13 +77,22 @@ def _retry_after(resp: httpx.Response, error: dict) -> float | None:
         if isinstance(detail, dict) and str(detail.get("@type", "")).endswith("RetryInfo"):
             m = _DURATION.match(str(detail.get("retryDelay", "")))
             if m:
-                return float(m.group(1))
+                return min(float(m.group(1)), 86400 * 7)
     header = resp.headers.get("retry-after")
     if header:
         try:
-            return float(header)
+            import math
+            delay = float(header)
+            if math.isfinite(delay) and 0 <= delay <= 86400 * 7:
+                return delay
         except ValueError:
-            return None
+            from datetime import UTC, datetime
+            from email.utils import parsedate_to_datetime
+            try:
+                delay = (parsedate_to_datetime(header) - datetime.now(UTC)).total_seconds()
+                return max(0.0, min(delay, 86400 * 7))
+            except (TypeError, ValueError, OverflowError):
+                return None
     return None
 
 
@@ -126,7 +135,7 @@ class GeminiProvider:
     def __repr__(self) -> str:  # never include the key
         return f"GeminiProvider(model={self.model!r})"
 
-    def generate_json(self, system: str, prompt: str, response_schema: dict | None = None) -> dict:
+    def generate_json(self, system: str, prompt: str, response_schema: dict | None = None, *, timeout: float | None = None) -> dict:
         self.last_usage = None
         # Temperature is left at the model default: Gemini 3.x guidance is not to override it.
         body: dict = {
@@ -138,26 +147,25 @@ class GeminiProvider:
         if response_schema:
             body["generationConfig"]["responseSchema"] = response_schema
         try:
-            resp = self._client.post(self.endpoint.format(model=self.model), json=body,
+            resp = self._client.post(self.endpoint.format(model=self.model), json=body, timeout=timeout if timeout is not None else self._client.timeout,
                                      headers={"x-goog-api-key": self._key})
         except httpx.TimeoutException as exc:
             raise ProviderUnavailableError("The Gemini API did not respond in time", None) from exc
         except httpx.HTTPError as exc:
             raise ProviderUnavailableError(f"Could not reach the Gemini API ({type(exc).__name__})", None) from exc
         if resp.status_code != 200:
-            # Never echo the request (it carries the key header); the status and API message are safe.
+            # Provider messages may echo sensitive prompt or credential material.
             try:
                 error = resp.json().get("error", {}) or {}
             except ValueError:
                 error = {}
-            msg = str(error.get("message", ""))[:200]
             if resp.status_code == 429:
-                raise ProviderRateLimitedError(f"Gemini API rate limit or quota reached (HTTP 429). {msg}".strip(),
+                raise ProviderRateLimitedError("Gemini API rate limit or quota reached (HTTP 429).",
                                                _retry_after(resp, error), _is_daily_quota(error))
             if resp.status_code in (500, 502, 503, 504):
-                raise ProviderUnavailableError(f"Gemini API temporarily unavailable (HTTP {resp.status_code}). {msg}".strip(),
+                raise ProviderUnavailableError(f"Gemini API temporarily unavailable (HTTP {resp.status_code}).",
                                                resp.status_code, _retry_after(resp, error))
-            raise ProviderError(f"Gemini API returned HTTP {resp.status_code}. {msg}".strip(), resp.status_code)
+            raise ProviderError(f"Gemini API returned HTTP {resp.status_code}.", resp.status_code)
         try:
             data = resp.json()
         except ValueError as exc:

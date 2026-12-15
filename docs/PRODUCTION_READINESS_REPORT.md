@@ -1,5 +1,7 @@
 # Production readiness report (v1.1)
 
+> **2026-12-15 update** ? The hosting/free-tier branch is under validation. See [current verification](V1_1_VERIFICATION.md) and [the free hosting procedure](FREE_HOSTING.md). Earlier cloud plans and test counts below are historical. No paid provisioning or release is approved.
+
 **Date:** 2026-12-15 · **Branch:** `hardening/v1.1`.
 
 **Verdict:** ready to deploy **once the owner completes three actions**:

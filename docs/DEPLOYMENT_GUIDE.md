@@ -1,5 +1,7 @@
 # Deployment guide: Google Cloud Run + Cloud SQL (asia-south1)
 
+> **2026-12-15 update** ? The hosting/free-tier branch is under validation. See [current verification](V1_1_VERIFICATION.md) and [the free hosting procedure](FREE_HOSTING.md). Earlier cloud plans and test counts below are historical. No paid provisioning or release is approved.
+
 **Status:** prepared and locally verified. **Not deployed.** Creating the resources below costs money and
 needs the owner's approval (see [COST_ESTIMATE.md](COST_ESTIMATE.md)).
 
@@ -22,7 +24,7 @@ is the source for a one-time copy only.
 
 | File | Purpose |
 |---|---|
-| `docker/cloudrun.Dockerfile` | Production image: builds the web app, runs uvicorn on `$PORT` as a non-root user |
+| `docker/production.Dockerfile` | Production image: builds the web app, runs uvicorn on `$PORT` as a non-root user |
 | `scripts/cloud/provision.sh` | Creates every resource. Dry run by default; `--apply` to execute |
 | `scripts/cloud/monitoring.sh` | Uptime check, log-based metrics, alert policies (`ops/monitoring/`) |
 | `scripts/cloud/reconcile_databases.py` | Proves the Cloud SQL copy equals the source, table by table |

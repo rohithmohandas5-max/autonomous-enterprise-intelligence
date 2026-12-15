@@ -7,24 +7,34 @@ import decimal
 import io
 import json
 import logging
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
-import matplotlib
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from fpdf import FPDF  # noqa: E402
-from sqlalchemy import text  # noqa: E402
-from sqlalchemy.engine import Engine  # noqa: E402
+from app.analytics.filters import AnalyticsFilters
+from app.analytics.kpi_engine import KPI_REGISTRY, compute_kpis
+from app.core.config import Settings
+from app.services import analytics_service as svc
 
-from app.analytics.filters import AnalyticsFilters  # noqa: E402
-from app.analytics.kpi_engine import KPI_REGISTRY, compute_kpis  # noqa: E402
-from app.core.config import Settings  # noqa: E402
-from app.services import analytics_service as svc  # noqa: E402
+if TYPE_CHECKING:
+    import matplotlib.pyplot as plt
+
+
+def _pyplot():
+    """matplotlib is loaded on the first PDF chart, not at start-up (memory and cold start on small hosts)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as pyplot
+
+    return pyplot
 
 log = logging.getLogger(__name__)
 
@@ -97,7 +107,7 @@ def _latin1(s: str) -> str:
 
 def _line_chart(x, ys: dict[str, list], title: str, ylabel: str = "", bands: tuple | None = None):
     def make():
-        fig, ax = plt.subplots(figsize=(8, 3.2), dpi=110)
+        fig, ax = _pyplot().subplots(figsize=(8, 3.2), dpi=110)
         if bands:
             ax.fill_between(bands[0], bands[1], bands[2], alpha=0.18, color="#2a6fdb", linewidth=0,
                             label=bands[3] if len(bands) > 3 else None)
@@ -118,7 +128,7 @@ def _line_chart(x, ys: dict[str, list], title: str, ylabel: str = "", bands: tup
 
 def _bar_chart(labels, values, title: str):
     def make():
-        fig, ax = plt.subplots(figsize=(8, 3.0), dpi=110)
+        fig, ax = _pyplot().subplots(figsize=(8, 3.0), dpi=110)
         colors = ["#2a6fdb" if v >= 0 else "#d9534f" for v in values]
         ax.barh(labels[::-1], values[::-1], color=colors[::-1])
         ax.set_title(title, fontsize=10, loc="left")
@@ -370,34 +380,46 @@ BUILDERS = {"executive": build_executive, "monthly_sales": build_monthly_sales, 
 
 
 # ------------------------------------------------------------------------------ renderers
-class _Pdf(FPDF):
-    def __init__(self, title: str):
-        super().__init__(orientation="P", unit="mm", format="A4")
-        self.report_title = title
-        self.set_auto_page_break(True, margin=16)
-        self.set_margins(14, 14, 14)
+def _pdf_class():
+    """The FPDF subclass, built on first use: fpdf (and the numpy it pulls in) stays out of start-up."""
+    global _PDF_CLASS
+    if _PDF_CLASS is None:
+        from fpdf import FPDF
 
-    def multi_cell(self, w, h=None, text="", *args, **kwargs):
-        kwargs.setdefault("new_x", "LMARGIN")
-        kwargs.setdefault("new_y", "NEXT")
-        return super().multi_cell(w, h, text, *args, **kwargs)
+        class _Pdf(FPDF):
+            def __init__(self, title: str):
+                super().__init__(orientation="P", unit="mm", format="A4")
+                self.report_title = title
+                self.set_auto_page_break(True, margin=16)
+                self.set_margins(14, 14, 14)
 
-    def header(self):
-        self.set_font("Helvetica", "B", 9)
-        self.set_text_color(90, 90, 90)
-        self.cell(0, 6, _latin1(f"Autonomous Enterprise Intelligence Platform | {self.report_title}"), align="L")
-        self.ln(8)
-        self.set_text_color(0, 0, 0)
+            def multi_cell(self, w, h=None, text="", *args, **kwargs):
+                kwargs.setdefault("new_x", "LMARGIN")
+                kwargs.setdefault("new_y", "NEXT")
+                return super().multi_cell(w, h, text, *args, **kwargs)
 
-    def footer(self):
-        self.set_y(-12)
-        self.set_font("Helvetica", "", 7)
-        self.set_text_color(120, 120, 120)
-        self.cell(0, 5, _latin1(f"Synthetic demonstration data | page {self.page_no()}"), align="C")
+            def header(self):
+                self.set_font("Helvetica", "B", 9)
+                self.set_text_color(90, 90, 90)
+                self.cell(0, 6, _latin1(f"Autonomous Enterprise Intelligence Platform | {self.report_title}"), align="L")
+                self.ln(8)
+                self.set_text_color(0, 0, 0)
+
+            def footer(self):
+                self.set_y(-12)
+                self.set_font("Helvetica", "", 7)
+                self.set_text_color(120, 120, 120)
+                self.cell(0, 5, _latin1(f"Synthetic demonstration data | page {self.page_no()}"), align="C")
+
+        _PDF_CLASS = _Pdf
+    return _PDF_CLASS
+
+
+_PDF_CLASS = None
 
 
 def render_pdf(c: ReportContent) -> bytes:
-    pdf = _Pdf(c.title)
+    pdf = _pdf_class()(c.title)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 18)
     pdf.multi_cell(0, 9, _latin1(c.title))
@@ -420,8 +442,10 @@ def render_pdf(c: ReportContent) -> bytes:
         if s.chart:
             fig = s.chart()
             buf = io.BytesIO()
-            fig.savefig(buf, format="png")
-            plt.close(fig)
+            try:
+                fig.savefig(buf, format="png")
+            finally:
+                _pyplot().close(fig)
             buf.seek(0)
             pdf.image(buf, w=pdf.epw)
         for t in s.tables:
@@ -429,7 +453,7 @@ def render_pdf(c: ReportContent) -> bytes:
     return bytes(pdf.output())
 
 
-def _pdf_table(pdf: _Pdf, t: Table) -> None:
+def _pdf_table(pdf, t: Table) -> None:
     pdf.set_font("Helvetica", "B", 9)
     pdf.ln(1)
     pdf.multi_cell(0, 5, _latin1(t.title))
@@ -463,7 +487,24 @@ def render_csv(t: Table) -> bytes:
 
 
 # ------------------------------------------------------------------------------ orchestration
+_report_slot = threading.BoundedSemaphore(1)
+
+
+class ReportCapacityError(RuntimeError):
+    pass
+
+
 def generate_report(engine: Engine, settings: Settings, report_type: str, file_format: str = "pdf",
+                    filters: AnalyticsFilters | None = None) -> dict:
+    if not _report_slot.acquire(blocking=False):
+        raise ReportCapacityError("Another report is being generated. Try again shortly.")
+    try:
+        return _generate_report(engine, settings, report_type, file_format, filters)
+    finally:
+        _report_slot.release()
+
+
+def _generate_report(engine: Engine, settings: Settings, report_type: str, file_format: str = "pdf",
                     filters: AnalyticsFilters | None = None) -> dict:
     if report_type not in BUILDERS:
         raise ValueError(f"Unknown report type '{report_type}'")
@@ -472,36 +513,48 @@ def generate_report(engine: Engine, settings: Settings, report_type: str, file_f
     content = BUILDERS[report_type](engine, filters or AnalyticsFilters())
     data = render_pdf(content) if file_format == "pdf" else render_csv(content.primary)
     report_id = uuid4()
-    out_dir: Path = settings.reports_dir
-    out_dir.mkdir(parents=True, exist_ok=True)
     name = f"{report_type}_{datetime.now(UTC):%Y%m%dT%H%M%S}_{str(report_id)[:8]}.{file_format}"
-    (out_dir / name).write_bytes(data)
+    # The database copy is authoritative: hosted instances lose local files on every restart.
     with engine.begin() as conn:
+        conn.execute(text("SELECT pg_advisory_xact_lock(734202)"))
+        count, used = conn.execute(text("""SELECT count(*),coalesce(sum(octet_length(content)),0)
+            FROM ops.report_runs WHERE content IS NOT NULL""")).one()
+        if count >= settings.report_max_count or used + len(data) > settings.report_storage_bytes:
+            raise ReportCapacityError("Report storage limit reached. Archive existing reports first.")
         conn.execute(text("""INSERT INTO ops.report_runs (report_id, report_type, period_start, period_end, file_format,
-            file_path, summary) VALUES (:id, :t, :ps, :pe, :ff, :fp, CAST(:s AS jsonb))"""),
+            file_path, summary, content, size_bytes)
+            VALUES (:id, :t, :ps, :pe, :ff, :fp, CAST(:s AS jsonb), :c, :n)"""),
             {"id": str(report_id), "t": report_type, "ps": content.period_start, "pe": content.period_end,
-             "ff": file_format, "fp": name, "s": json.dumps(content.summary, default=str)})
+             "ff": file_format, "fp": name, "s": json.dumps(content.summary, default=str), "c": data, "n": len(data)})
+    if settings.reports_write_files:
+        out_dir: Path = settings.reports_dir
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / name).write_bytes(data)
     return {"report_id": str(report_id), "report_type": report_type, "title": content.title, "file_format": file_format,
             "file_name": name, "size_bytes": len(data), "period_start": content.period_start,
             "period_end": content.period_end}
 
 
-def report_file(settings: Settings, engine: Engine, report_id: UUID) -> tuple[Path, str] | None:
+def report_file(settings: Settings, engine: Engine, report_id: UUID) -> tuple[str, str, bytes] | None:
+    """(file name, format, bytes) of a report: from the database, or from REPORTS_DIR for older rows."""
     with engine.connect() as conn:
-        row = conn.execute(text("SELECT file_path, file_format FROM ops.report_runs WHERE report_id = :i"),
+        row = conn.execute(text("SELECT file_path, file_format, content FROM ops.report_runs WHERE report_id = :i"),
                            {"i": str(report_id)}).first()
     if not row:
         return None
-    path = (settings.reports_dir / row[0]).resolve()
+    name, fmt, content = row
+    if content is not None:
+        return Path(name).name, fmt, bytes(content)
+    path = (settings.reports_dir / name).resolve()
     if settings.reports_dir.resolve() not in path.parents or not path.exists():
         return None
-    return path, row[1]
+    return path.name, fmt, path.read_bytes()
 
 
 def list_reports(engine: Engine, limit: int = 50) -> list[dict]:
     with engine.connect() as conn:
         return [dict(r) for r in conn.execute(text("""SELECT report_id, report_type, period_start, period_end, file_format,
-            file_path AS file_name, generated_at, summary FROM ops.report_runs ORDER BY generated_at DESC LIMIT :l"""),
+            file_path AS file_name, size_bytes, generated_at, summary FROM ops.report_runs ORDER BY generated_at DESC LIMIT :l"""),
             {"l": limit}).mappings()]
 
 

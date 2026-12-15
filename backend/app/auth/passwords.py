@@ -6,6 +6,9 @@ check against commonly used passwords and the account's own e-mail address.
 
 from __future__ import annotations
 
+import os
+import threading
+
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
@@ -43,14 +46,22 @@ def check_policy(password: str, min_length: int, email: str | None = None) -> No
             raise PasswordPolicyError("The password must not contain your e-mail name.")
 
 
+# Each Argon2 operation holds ``memory_cost`` (64 MiB) for its duration. Bounding concurrency keeps a burst of
+# sign-ins inside small hosts (Render Free: 512 MB). Extra callers wait; they are never refused here.
+MAX_CONCURRENT_HASHES = max(1, int(os.environ.get("PASSWORD_HASH_CONCURRENCY", "2")))
+_hash_slots = threading.BoundedSemaphore(MAX_CONCURRENT_HASHES)
+
+
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    with _hash_slots:
+        return _hasher.hash(password)
 
 
 def verify_password(stored_hash: str | None, password: str) -> bool:
     """Constant-work verification. A missing hash still costs one Argon2 verification."""
     try:
-        return _hasher.verify(stored_hash or _DUMMY_HASH, password) and stored_hash is not None
+        with _hash_slots:
+            return _hasher.verify(stored_hash or _DUMMY_HASH, password) and stored_hash is not None
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 

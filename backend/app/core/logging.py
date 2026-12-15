@@ -14,6 +14,8 @@ import sys
 from datetime import UTC, datetime
 
 _PATTERNS = [
+    (re.compile(r"(?i)(password\s+)'(?:''|[^'])*'"), r"\1'[REDACTED]'"),
+    (re.compile(r"(?i)\b[\w.+-]+@[\w.-]+\.\w+"), "[REDACTED_EMAIL]"),
     (re.compile(r"AIza[0-9A-Za-z_\-]{20,}"), "[REDACTED_API_KEY]"),
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-~+/=]{8,}"), r"\1[REDACTED]"),
     (re.compile(r"(?i)(postgres(?:ql)?(?:\+\w+)?://[^:/@\s]+:)[^@\s]+@"), r"\1[REDACTED]@"),
@@ -26,6 +28,15 @@ def redact(message: str) -> str:
     for pattern, repl in _PATTERNS:
         message = pattern.sub(repl, message)
     return message
+
+
+def _safe_field(value):
+    if isinstance(value, dict):
+        return {k: "[REDACTED]" if re.search("password|secret|token|cookie|key|authorization", str(k), re.I)
+                else _safe_field(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_safe_field(v) for v in value]
+    return redact(value) if isinstance(value, str) else value
 
 
 class RedactingFilter(logging.Filter):
@@ -58,7 +69,7 @@ class JsonFormatter(logging.Formatter):
         for key in ("http", "request_id", "user", "event", "ai"):
             value = getattr(record, key, None)
             if value is not None:
-                entry[key] = value
+                entry[key] = _safe_field(value)
         if record.exc_text:
             entry["stack_trace"] = record.exc_text
         return json.dumps(entry, default=str)

@@ -31,6 +31,7 @@ def get_engine() -> Engine:
 def get_app_engine() -> Engine:
     """Engine of the API: the runtime role when configured, else the owner engine."""
     settings = get_settings()
+    settings.validate_web_runtime()
     if not settings.uses_runtime_role:
         return get_engine()
     return create_engine(settings.app_database_url, pool_pre_ping=True, pool_size=settings.db_pool_size,
@@ -44,9 +45,9 @@ def get_readonly_engine() -> Engine:
     return create_engine(
         settings.readonly_database_url,
         pool_pre_ping=True,
-        pool_size=3,
-        max_overflow=2,
-        connect_args={"options": f"-c statement_timeout={settings.ai_query_timeout_seconds * 1000}"},
+        pool_size=min(3, settings.db_pool_size),
+        max_overflow=min(2, settings.db_max_overflow),
+        pool_timeout=settings.db_pool_timeout_s,
     )
 
 

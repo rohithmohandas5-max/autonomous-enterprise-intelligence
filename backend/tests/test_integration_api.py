@@ -72,6 +72,32 @@ def test_report_generation_and_download(client):
     assert r.status_code == 200, r.text
     dl = client.get(f"/api/v1/reports/{r.json()['report_id']}/download")
     assert dl.status_code == 200 and dl.content[:4] == b"%PDF"
+    assert "attachment" in dl.headers["content-disposition"]
+
+
+def test_report_download_survives_an_ephemeral_filesystem(client):
+    """Hosted instances lose local files on restart: the download must come from the database."""
+    from app.core.config import get_settings
+
+    r = client.post("/api/v1/reports", json={"report_type": "data_quality", "file_format": "csv"})
+    assert r.status_code == 200, r.text
+    (get_settings().reports_dir / r.json()["file_name"]).unlink()  # simulate a restart wiping the disk
+    dl = client.get(f"/api/v1/reports/{r.json()['report_id']}/download")
+    assert dl.status_code == 200 and len(dl.content) == r.json()["size_bytes"]
+    listed = {x["report_id"]: x for x in client.get("/api/v1/reports").json()}
+    assert listed[r.json()["report_id"]]["size_bytes"] == r.json()["size_bytes"]
+
+
+def test_older_reports_without_stored_content_are_served_from_disk(client):
+    from sqlalchemy import text
+
+    from app.database.session import get_engine
+
+    r = client.post("/api/v1/reports", json={"report_type": "data_quality", "file_format": "csv"}).json()
+    with get_engine().begin() as conn:  # a row written before migration 0005: file only
+        conn.execute(text("UPDATE ops.report_runs SET content = NULL WHERE report_id = :i"), {"i": r["report_id"]})
+    dl = client.get(f"/api/v1/reports/{r['report_id']}/download")
+    assert dl.status_code == 200 and len(dl.content) == r["size_bytes"]
 
 
 def test_pipeline_trigger_requires_admin(role_client, monkeypatch):
@@ -100,7 +126,7 @@ def test_statement_timeout_is_reported_as_timeout_not_outage():
     try:
         with get_readonly_engine().connect() as conn:
             conn.execute(text("SET LOCAL statement_timeout = 50"))
-            conn.execute(text("SELECT count(*) FROM analytics.fact_sales a CROSS JOIN analytics.fact_sales b"))
+            conn.execute(text("SELECT pg_sleep(0.5)"))
     except OperationalError as exc:
         import asyncio
 
@@ -108,3 +134,21 @@ def test_statement_timeout_is_reported_as_timeout_not_outage():
         assert resp.status_code == 504 and b"time limit" in resp.body
     else:
         raise AssertionError("expected a statement timeout")
+
+
+def test_report_capacity_and_database_only(client, monkeypatch):
+    from app.core.config import get_settings
+    from app.reporting import service
+    settings = get_settings()
+    monkeypatch.setattr(settings, "reports_write_files", False)
+    url = "/api/v1/reports"
+    body = {"report_type": "data_quality", "file_format": "csv"}
+    with service._report_slot:
+        assert client.post(url, json=body).status_code == 429
+    result = client.post(url, json=body)
+    assert result.status_code == 200
+    report = result.json()
+    assert not (settings.reports_dir / report["file_name"]).exists()
+    assert len(client.get(url + "/" + report["report_id"] + "/download").content) == report["size_bytes"]
+    monkeypatch.setattr(settings, "report_storage_bytes", 1)
+    assert client.post(url, json=body).status_code == 429

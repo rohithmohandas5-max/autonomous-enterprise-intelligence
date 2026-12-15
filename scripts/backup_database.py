@@ -59,7 +59,7 @@ def _counts(a, db: str) -> dict[str, int]:
 
 def _net_sales(a, db: str) -> str:
     return _psql(a, db, "SELECT coalesce(sum(net_sales), 0) FROM analytics.fact_sales "
-                        "WHERE to_regclass('analytics.fact_sales') IS NOT NULL")
+                        "WHERE is_revenue_order")
 
 
 def main() -> int:
@@ -98,7 +98,7 @@ def main() -> int:
         f"File:              {dump} ({dump.stat().st_size} bytes)",
         f"SHA-256:           {sha}",
         f"Catalogue:         {listing.name}: {len(entries)} entries, {table_data} TABLE DATA (pg_restore -l PASSED)",
-        f"Source net sales:  {_net_sales(a, a.db)}",
+        f"Source net sales USD:  {_net_sales(a, a.db)}",
         "Not included:      cluster roles and passwords (recreated by data_pipeline/bootstrap.py from .env).",
     ]
     if a.verify_restore:
@@ -110,7 +110,17 @@ def main() -> int:
                            check=True)
             src, dst = _counts(a, a.db), _counts(a, target)
             same = [t for t in dst if src.get(t) == dst[t]]
-            diff = [f"{t}: source={src.get(t)} restored={dst[t]}" for t in dst if src.get(t) != dst[t]]
+            diff = [f"{t}: source={src.get(t)} restored={dst.get(t)}" for t in sorted(src.keys() | dst.keys())
+                    if src.get(t) != dst.get(t)]
+            for table in ("analytics.fact_sales", "analytics.fact_orders", "ops.alembic_version", "ops.report_runs",
+                          "ml.model_runs", "ops.app_users", "ops.auth_sessions"):
+                if table not in dst:
+                    diff.append(f"Missing required table {table}")
+            revision = "SELECT version_num FROM ops.alembic_version"
+            source_rev = _psql(a, a.db, revision)
+            if not source_rev or source_rev != _psql(a, target, revision):
+                diff.append("Migration mismatch")
+            lines.append(f"Migration:         {source_rev}")
             ns_src, ns_dst = _net_sales(a, a.db), _net_sales(a, target)
             ok = not diff and ns_src == ns_dst
             lines += [f"Restore test:      {'PASSED' if ok else 'FAILED'} - restored into disposable {target}; "

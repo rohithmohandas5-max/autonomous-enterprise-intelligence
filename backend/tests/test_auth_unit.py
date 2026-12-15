@@ -138,3 +138,44 @@ def test_client_ip_ignores_spoofed_forwarded_for(monkeypatch):
     assert deps.client_ip(req("6.6.6.6, 203.0.113.9")) == "203.0.113.9"  # client-forged prefix ignored
     assert deps.client_ip(req("203.0.113.9")) == "203.0.113.9"
     assert deps.client_ip(req()) == "169.254.1.1"  # header missing: socket peer
+
+
+def test_argon2_concurrency_is_bounded(monkeypatch):
+    """At most MAX_CONCURRENT_HASHES Argon2 operations (64 MiB each) run at once."""
+    import threading
+    import time
+
+    from app.auth import passwords
+
+    active, peak, lock = 0, 0, threading.Lock()
+    real = passwords._hasher
+
+    class Probe:
+        def hash(self, pw):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            time.sleep(0.05)
+            with lock:
+                active -= 1
+            return "h"
+
+    monkeypatch.setattr(passwords, "_hasher", Probe())
+    threads = [threading.Thread(target=passwords.hash_password, args=("x",)) for _ in range(8)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert 1 <= peak <= passwords.MAX_CONCURRENT_HASHES
+    monkeypatch.setattr(passwords, "_hasher", real)
+
+
+def test_database_url_carries_tls_verification_settings():
+    from pydantic import SecretStr
+
+    from app.core.config import Settings
+
+    s = Settings(postgres_password=SecretStr("o"), readonly_db_password=SecretStr("r"), app_db_user="",
+                 postgres_host="ep-x.ap-southeast-1.aws.neon.tech", postgres_sslmode="verify-full",
+                 postgres_sslrootcert="system")
+    for url in (s.database_url, s.readonly_database_url, s.app_database_url):
+        assert url.query["sslmode"] == "verify-full" and url.query["sslrootcert"] == "system"

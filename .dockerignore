@@ -1,6 +1,12 @@
 .git
 .venv
 .env
+.env.*
+**/.env*
+frontend/e2e/.auth
+**/*.dump
+**/*.bundle
+**/*.patch
 **/__pycache__
 **/*.pyc
 frontend/node_modules

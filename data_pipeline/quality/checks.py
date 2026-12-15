@@ -96,9 +96,9 @@ def run_quality_checks(engine: Engine, run_id: UUID, load_stats: dict[str, dict]
                  pays AS (SELECT order_id, sum(amount_usd) AS paid FROM raw.payments
                           WHERE payment_status = 'captured' GROUP BY 1)
             SELECT count(*) FROM raw.orders o JOIN items i USING (order_id) JOIN pays p USING (order_id)
-            WHERE o.status <> 'cancelled' AND abs(p.paid - (i.v + o.shipping_fee)) > 0.05
+            WHERE o.status in ('completed', 'processing', 'shipped') AND abs(p.paid - (i.v + o.shipping_fee)) > 0.05
             """,
-            "SELECT count(*) FROM raw.orders WHERE status <> 'cancelled'", 0.0, 0.005,
+            "SELECT count(*) FROM raw.orders WHERE status in ('completed', 'processing', 'shipped')", 0.0, 0.005,
         ))
         results.append(_rate_check(
             conn, "consistency.returns.refund_le_line", "Refund does not exceed the purchased line value",

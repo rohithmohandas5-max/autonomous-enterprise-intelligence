@@ -1,5 +1,7 @@
 # Deployment
 
+> **2026-12-15 update** ? The hosting/free-tier branch is under validation. See [current verification](V1_1_VERIFICATION.md) and [the free hosting procedure](FREE_HOSTING.md). Earlier cloud plans and test counts below are historical. No paid provisioning or release is approved.
+
 > **Status of verification.** The local (non-Docker) setup below is what the platform was
 > developed and tested on. The Docker images and Compose stack are built and exercised in
 > GitHub Actions (job *Docker Compose stack + end-to-end tests*); see

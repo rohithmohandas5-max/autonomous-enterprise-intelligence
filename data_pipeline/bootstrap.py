@@ -15,6 +15,7 @@ Idempotent.
 from __future__ import annotations
 
 import logging
+import re
 
 from alembic import command
 from alembic.config import Config
@@ -41,25 +42,41 @@ def run_migrations(settings: Settings) -> None:
     command.upgrade(cfg, "head")
 
 
+def _scram(conn, role: str, password: str) -> str:
+    # Generate the verifier locally. Never put plaintext credentials in role DDL or exceptions.
+    pgconn = conn.connection.driver_connection.pgconn
+    return pgconn.encrypt_password(password.encode(), role.encode(), b"scram-sha-256").decode()
+
+
+def _login_ddl(conn, statement: str) -> None:
+    try:
+        conn.exec_driver_sql(statement)
+    except Exception:
+        raise RuntimeError("Credential provisioning failed. Check role ownership and CREATEROLE.") from None
+
+
 def ensure_roles_and_grants(engine: Engine, settings: Settings) -> None:
-    ro = settings.readonly_db_user
+    ro = _role_name(settings.readonly_db_user, "READONLY_DB_USER")
     if not ro.replace("_", "").isalnum():
         raise ValueError("READONLY_DB_USER must be alphanumeric/underscore")
-    owner = settings.postgres_user
+    owner = _role_name(settings.postgres_user, "POSTGRES_USER")
+    if ro == owner:
+        raise ValueError("Read-only role must differ from owner")
     with engine.begin() as conn:
         for schema in DBT_SCHEMAS:
             conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
         exists = conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": ro}).scalar()
-        pw = settings.readonly_db_password.get_secret_value().replace("'", "''")
+        pw = _scram(conn, ro, settings.readonly_db_password.get_secret_value())
         if exists:
             # A non-superuser owner may not mention privileged attributes in ALTER ROLE (PostgreSQL 16+),
             # so only refresh login/password and verify the attributes instead.
-            conn.execute(text(f"ALTER ROLE {ro} WITH LOGIN PASSWORD '{pw}'"))
+            if not settings.reuse_database_roles:
+                _login_ddl(conn, f"ALTER ROLE {ro} WITH LOGIN PASSWORD '{pw}'")
             if conn.execute(text("""SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication
                                     FROM pg_roles WHERE rolname = :r"""), {"r": ro}).scalar():
                 raise RuntimeError(f"Role {ro} has elevated attributes; refusing to use it as the read-only role")
         else:
-            conn.execute(text(f"CREATE ROLE {ro} WITH LOGIN PASSWORD '{pw}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"))
+            _login_ddl(conn, f"CREATE ROLE {ro} WITH LOGIN PASSWORD '{pw}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT")
         db = settings.postgres_db
         conn.execute(text(f'REVOKE ALL ON DATABASE "{db}" FROM PUBLIC'))
         conn.execute(text(f'GRANT CONNECT ON DATABASE "{db}" TO {ro}'))
@@ -81,7 +98,7 @@ def ensure_roles_and_grants(engine: Engine, settings: Settings) -> None:
 
 
 def _role_name(name: str, setting: str) -> str:
-    if not name.replace("_", "").isalnum():
+    if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", name):
         raise ValueError(f"{setting} must be alphanumeric/underscore")
     return name
 
@@ -96,16 +113,17 @@ def ensure_app_role(engine: Engine, settings: Settings) -> None:
     if not settings.app_db_password or not settings.app_db_password.get_secret_value():
         raise ValueError("APP_DB_PASSWORD is required when APP_DB_USER is set")
     owner, db = settings.postgres_user, settings.postgres_db
-    pw = settings.app_db_password.get_secret_value().replace("'", "''")
     with engine.begin() as conn:
+        pw = _scram(conn, app, settings.app_db_password.get_secret_value())
         if conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": app}).scalar():
-            conn.execute(text(f"ALTER ROLE {app} WITH LOGIN PASSWORD '{pw}'"))
+            if not settings.reuse_database_roles:
+                _login_ddl(conn, f"ALTER ROLE {app} WITH LOGIN PASSWORD '{pw}'")
             if conn.execute(text("""SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication
                                     FROM pg_roles WHERE rolname = :r"""), {"r": app}).scalar():
                 raise RuntimeError(f"Role {app} has elevated attributes; refusing to use it as the runtime role")
         else:
-            conn.execute(text(f"CREATE ROLE {app} WITH LOGIN PASSWORD '{pw}' NOSUPERUSER NOCREATEDB NOCREATEROLE "
-                              "NOINHERIT"))
+            _login_ddl(conn, f"CREATE ROLE {app} WITH LOGIN PASSWORD '{pw}' NOSUPERUSER NOCREATEDB NOCREATEROLE "
+                              "NOINHERIT")
         conn.execute(text(f'GRANT CONNECT ON DATABASE "{db}" TO {app}'))
         for schema in ("raw", "staging", "intermediate", "public"):
             conn.execute(text(f"REVOKE ALL ON SCHEMA {schema} FROM {app}"))
@@ -139,6 +157,37 @@ def grant_readonly_select(engine: Engine, settings: Settings) -> None:
 
 
 def bootstrap(engine: Engine, settings: Settings) -> None:
+    _role_name(settings.postgres_db, "POSTGRES_DB")
+    _role_name(settings.postgres_user, "POSTGRES_USER")
     run_migrations(settings)
     ensure_roles_and_grants(engine, settings)
     ensure_app_role(engine, settings)
+    with engine.connect() as conn:
+        verify_permissions(conn, settings.readonly_db_user, False)
+        if settings.uses_runtime_role:
+            verify_permissions(conn, settings.app_db_user, True)
+
+
+def verify_permissions(conn, role: str, runtime: bool) -> None:
+    """Reject inherited authority, object ownership, schema writes and unexpected effective DML."""
+    if conn.execute(text("""SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication
+        OR EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid)
+        OR has_database_privilege(r.oid,current_database(),'CREATE,TEMP')
+        OR EXISTS (SELECT FROM pg_namespace n WHERE n.nspowner=r.oid
+                    OR has_schema_privilege(r.oid,n.oid,'CREATE'))
+        FROM pg_roles r WHERE rolname=:role"""), {"role": role}).scalar_one():
+        raise RuntimeError(f"Unsafe effective authority for {role}")
+    rows = conn.execute(text("""SELECT n.nspname, c.relname,
+        has_table_privilege(:role,c.oid,'SELECT'), has_table_privilege(:role,c.oid,'INSERT'),
+        has_table_privilege(:role,c.oid,'UPDATE'), has_table_privilege(:role,c.oid,'DELETE'), has_table_privilege(:role,c.oid,'TRUNCATE,TRIGGER,REFERENCES'),
+        pg_get_userbyid(c.relowner)=:role
+        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE c.relkind IN ('r','p','v','m') AND n.nspname IN
+        ('raw','staging','intermediate','analytics','ops','ml')"""), {"role": role})
+    for schema, name, select, insert, update, delete, other, owned in rows:
+        table = f"{schema}.{name}"
+        readable = schema in (APP_READ_SCHEMAS if runtime else READABLE_SCHEMAS)
+        writable = runtime and table in APP_WRITE_TABLES
+        append = runtime and table in APP_APPEND_ONLY_TABLES
+        if owned or other or select != readable or update != writable or delete != writable or insert != (writable or append):
+            raise RuntimeError(f"Unexpected effective privileges for {role} on {table}")

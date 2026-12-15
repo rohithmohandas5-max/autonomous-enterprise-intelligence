@@ -15,7 +15,7 @@ SESSION_COOKIE = "aeip_session"
 CSRF_COOKIE = "aeip_csrf"
 CSRF_HEADER = "X-CSRF-Token"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-API_KEY_USER = CurrentUser(id=0, email="service:api-key", display_name="Service (X-API-Key)", role="admin",
+API_KEY_USER = CurrentUser(id=0, email="service:api-key", display_name="Service (X-API-Key)", role="analyst",
                            password_change_required=False, via_api_key=True)
 
 
@@ -27,6 +27,8 @@ def _api_key_user(request: Request, settings: Settings) -> CurrentUser | None:
     supplied = request.headers.get("x-api-key")
     configured = settings.admin_api_key.get_secret_value() if settings.admin_api_key else ""
     if supplied and configured and hmac.compare_digest(supplied.encode(), configured.encode()):
+        if request.method != "GET" or request.url.path != "/api/v1/pipeline/runs":
+            raise _error(403, "forbidden", "Service credentials are limited to pipeline status.")
         return API_KEY_USER
     return None
 

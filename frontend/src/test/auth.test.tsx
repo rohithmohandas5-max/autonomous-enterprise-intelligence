@@ -1,3 +1,5 @@
+import { StrictMode } from "react";
+import { AccountSetup } from "../pages/Account";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -92,4 +94,15 @@ describe("sign-in page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
   });
+});
+
+it.each(["invite", "reset"])("retains the %s token across StrictMode effects", (purpose) => {
+  window.history.replaceState(null, "", "/account/setup#purpose=" + purpose + "&token=test-token");
+  vi.stubGlobal("fetch", vi.fn(async () => json({ min_length: 12, max_length: 128 })));
+  render(<StrictMode><QueryClientProvider client={new QueryClient()}><MemoryRouter>
+    <AccountSetup />
+  </MemoryRouter></QueryClientProvider></StrictMode>);
+  expect(screen.queryByText(/link is incomplete/i)).toBeNull();
+  expect(screen.getByText(purpose === "reset" ? "Reset your password" : "Set up your account")).toBeTruthy();
+  expect(window.location.hash).toBe("");
 });
