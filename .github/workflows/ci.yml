@@ -57,6 +57,8 @@ jobs:
         run: ruff check backend data_pipeline scripts sql tests loadtest
       - name: Unit tests
         run: pytest -m "not integration" -q
+      - name: Production startup probe regression
+        run: bash tests/test_wait_production.sh
       - name: Build warehouse (generate, ingest, validate, dbt build + tests, models, reports)
         run: python scripts/run_pipeline.py
       - name: Integration tests (API, security, KPIs)
@@ -144,13 +146,25 @@ jobs:
       - name: Build and exercise the production image without owner credentials
         run: |
           docker build -f docker/production.Dockerfile -t aeip-web:ci .
-          docker run -d --name aeip-web --network aeip_default --memory 512m \
+          web_id=$(docker run -d --name aeip-web --network aeip_default --memory 512m \
             -p 127.0.0.1:10000:10000 -e POSTGRES_HOST=db -e POSTGRES_DB=aeip \
             -e APP_DB_USER=aeip_app -e APP_DB_PASSWORD=ci_stack_app_pw \
             -e READONLY_DB_USER=aeip_readonly -e READONLY_DB_PASSWORD=ci_stack_readonly_pw \
-            -e PUBLIC_BASE_URL=https://aeip.example.org -e PASSWORD_HASH_CONCURRENCY=1 aeip-web:ci
-          trap 'docker rm -f aeip-web' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:10000/api/v1/live
+            -e PUBLIC_BASE_URL=https://aeip.example.org -e PASSWORD_HASH_CONCURRENCY=1 aeip-web:ci)
+          cleanup() {
+            status=$?
+            if (( status != 0 )); then
+              # Exclude Config.Env (credentials) and collect evidence before removal.
+              docker inspect --format 'state={{json .State}} ports={{json .NetworkSettings.Ports}} bindings={{json .HostConfig.PortBindings}}' "$web_id" || true
+              docker logs --timestamps "$web_id" || true
+            fi
+            if [[ $(docker inspect --format '{{.Id}} {{len .Mounts}}' "$web_id") == "$web_id 0" ]]; then
+              docker rm -f "$web_id"
+            fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          bash scripts/wait-production.sh
           curl -fsS http://127.0.0.1:10000/api/v1/health/ready
           curl -fsS http://127.0.0.1:10000/ | grep -q 'id="root"'
           docker exec -i -e E2E_EMAIL -e E2E_PASSWORD aeip-web python - <<'PY'
